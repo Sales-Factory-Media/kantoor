@@ -70,7 +70,7 @@ export function OfflineAgentRow({ agent, onEdit, onDelete, onCallIn, onRestart, 
               width: 6,
               height: 6,
               borderRadius: '50%',
-              background: 'rgba(255,255,255,0.1)',
+              background: 'var(--pixel-btn-bg)',
               flexShrink: 0,
             }}
           />

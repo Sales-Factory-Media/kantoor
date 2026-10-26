@@ -3,6 +3,7 @@ import type { WorkerStatusEntry, BuildingSummary } from '../hooks/useExtensionMe
 import { BuildingSwitcher, type ProjectMembershipEntry } from './BuildingSwitcher.js'
 import { StatusHeader } from './StatusHeader.js'
 import { SettingsModal } from './SettingsModal.js'
+import { ThemeToggle } from './ThemeToggle.js'
 
 interface TopBarProps {
   buildings: BuildingSummary[]
@@ -74,6 +75,8 @@ export function TopBar({
         onOpenDelegations={onOpenDelegations}
       />
 
+      <ThemeToggle />
+
       <div style={{ position: 'relative', flexShrink: 0 }}>
         <button
           onClick={() => setSettingsOpen((v) => !v)}
@@ -92,13 +95,21 @@ export function TopBar({
             cursor: 'pointer',
           }}
         >
+          {/* A solid cog: thick teeth attached to a filled body with the centre
+              punched out (evenodd, so the button colour shows through in both
+              themes). Drawn this way on purpose — the previous version was a
+              thin ring with detached spokes, which looked near-identical to the
+              sun on the theme button next to it. */}
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <circle cx="9" cy="9" r="3" stroke="currentColor" strokeWidth="1.5" />
             <path
-              d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.1 3.1l1.4 1.4M13.5 13.5l1.4 1.4M3.1 14.9l1.4-1.4M13.5 4.5l1.4-1.4"
+              d="M9 2.2v3M9 12.8v3M2.2 9h3M12.8 9h3M4.2 4.2l2.1 2.1M11.7 11.7l2.1 2.1M4.2 13.8l2.1-2.1M11.7 6.3l2.1-2.1"
               stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
+              strokeWidth="3.2"
+            />
+            <path
+              fillRule="evenodd"
+              d="M4.4 9a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0 -9.2 0M7.1 9a1.9 1.9 0 1 1 3.8 0a1.9 1.9 0 1 1 -3.8 0"
+              fill="currentColor"
             />
           </svg>
         </button>

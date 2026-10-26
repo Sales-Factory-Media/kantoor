@@ -46,12 +46,12 @@ export function EmployeeAvatar({ id, name, avatarConfig, size = 32, style }: Emp
         width: size,
         height: size,
         border: '2px solid var(--pixel-border)',
-        background: 'var(--pixel-bg)',
+        background: 'var(--pixel-crt-screen)',
         borderRadius: 0,
         flexShrink: 0,
         overflow: 'hidden',
         // Neon halo — soft amber-orange bloom around the frame.
-        boxShadow: '0 0 4px rgba(255, 90, 31, 0.5), 0 0 12px rgba(255, 90, 31, 0.28)',
+        boxShadow: '0 0 4px var(--pixel-crt-glow), 0 0 12px var(--pixel-crt-glow-wide)',
         ...style,
       }}
     >
@@ -81,7 +81,7 @@ export function EmployeeAvatar({ id, name, avatarConfig, size = 32, style }: Emp
           inset: 0,
           pointerEvents: 'none',
           backgroundImage:
-            'repeating-linear-gradient(0deg, rgba(0,0,0,0.32) 0px, rgba(0,0,0,0.32) 1px, transparent 1px, transparent 3px)',
+            'repeating-linear-gradient(0deg, var(--pixel-crt-scanline) 0px, var(--pixel-crt-scanline) 1px, transparent 1px, transparent 3px)',
         }}
       />
       {/* Constant TV snow — an animated turbulence filter regenerating every
@@ -109,7 +109,7 @@ export function EmployeeAvatar({ id, name, avatarConfig, size = 32, style }: Emp
           position: 'absolute',
           inset: 0,
           pointerEvents: 'none',
-          background: 'rgba(255, 120, 40, 0.10)',
+          background: 'var(--pixel-crt-tint)',
           mixBlendMode: 'overlay',
         }}
       />
@@ -139,7 +139,7 @@ export function EmployeeAvatar({ id, name, avatarConfig, size = 32, style }: Emp
             pointerEvents: 'none',
             background:
               'radial-gradient(circle at 50% 14%, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 55%),' +
-              'radial-gradient(circle, rgba(0,0,0,0) 56%, rgba(0,0,0,0.55) 100%)',
+              'radial-gradient(circle, rgba(0,0,0,0) 56%, var(--pixel-scrim) 100%)',
           }}
         />
       )}

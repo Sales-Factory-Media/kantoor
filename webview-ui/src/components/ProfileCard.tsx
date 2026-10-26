@@ -104,7 +104,7 @@ export function ProfileCard({ character: ch, tasks, onGoTo, onReassign, onStartJ
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0,0,0,0.5)',
+        background: 'var(--pixel-scrim)',
         pointerEvents: 'auto',
       }}
       onClick={onClose}

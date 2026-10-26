@@ -4,6 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pixel Agents</title>
+    <script>
+      // Set the theme BEFORE the first paint, otherwise the page flashes the
+      // dark palette for a moment on light-mode machines. Mirrors the logic in
+      // src/theme.ts — keep the storage key and attribute name in sync.
+      (function () {
+        try {
+          var choice = localStorage.getItem('pixel-agents.theme')
+          if (choice === 'light' || choice === 'dark') {
+            document.documentElement.setAttribute('data-theme', choice)
+          }
+        } catch (e) {
+          // Storage blocked — fall through to the prefers-color-scheme rule.
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -85,7 +85,7 @@ export function BuildingSwitcher({ buildings, activeBuildingId, projects, inline
           fontSize: 12,
           padding: '6px 10px',
           cursor: 'pointer',
-          boxShadow: '2px 2px 0px #0a0a14',
+          boxShadow: 'var(--pixel-shadow)',
           display: 'flex',
           alignItems: 'center',
           gap: 8,
@@ -119,7 +119,7 @@ export function BuildingSwitcher({ buildings, activeBuildingId, projects, inline
           fontSize: 14,
           padding: '6px 8px',
           cursor: 'pointer',
-          boxShadow: '2px 2px 0px #0a0a14',
+          boxShadow: 'var(--pixel-shadow)',
           lineHeight: 1,
         }}
       >⚙</button>
@@ -134,7 +134,7 @@ export function BuildingSwitcher({ buildings, activeBuildingId, projects, inline
             background: 'var(--pixel-bg)',
             border: '2px solid var(--pixel-border)',
             borderRadius: 0,
-            boxShadow: '2px 2px 0px #0a0a14',
+            boxShadow: 'var(--pixel-shadow)',
             minWidth: 180,
           }}
         >
@@ -249,7 +249,7 @@ function ProjectMembershipModal({ buildingName, projects, onClose }: ProjectMemb
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0,0,0,0.6)',
+        background: 'var(--pixel-scrim)',
         zIndex: 200,
         display: 'flex',
         alignItems: 'center',
@@ -262,7 +262,7 @@ function ProjectMembershipModal({ buildingName, projects, onClose }: ProjectMemb
           background: 'var(--pixel-bg)',
           border: '2px solid var(--pixel-border)',
           borderRadius: 0,
-          boxShadow: '2px 2px 0px #0a0a14',
+          boxShadow: 'var(--pixel-shadow)',
           padding: 16,
           minWidth: 480,
           maxHeight: '80vh',
@@ -293,7 +293,7 @@ function ProjectMembershipModal({ buildingName, projects, onClose }: ProjectMemb
                 gap: 10,
                 padding: '6px 10px',
                 fontSize: 12,
-                background: p.belongsToActive ? 'rgba(123, 211, 137, 0.15)' : 'transparent',
+                background: p.belongsToActive ? 'var(--pixel-room-live-bg)' : 'transparent',
               }}
             >
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, cursor: 'pointer' }}>
@@ -384,7 +384,7 @@ function CreateBuildingModal({ onClose }: CreateBuildingProps) {
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0,0,0,0.6)',
+        background: 'var(--pixel-scrim)',
         zIndex: 200,
         display: 'flex',
         alignItems: 'center',
@@ -397,7 +397,7 @@ function CreateBuildingModal({ onClose }: CreateBuildingProps) {
           background: 'var(--pixel-bg)',
           border: '2px solid var(--pixel-border)',
           borderRadius: 0,
-          boxShadow: '2px 2px 0px #0a0a14',
+          boxShadow: 'var(--pixel-shadow)',
           padding: 16,
           minWidth: 320,
           color: 'var(--pixel-fg)',

@@ -1,46 +1,80 @@
 @import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap');
 
 :root {
-  /* "SUPER TERRAIN 86" palette — retro-terminal: near-black warm background,
-     neon orange-red outlines/text, amber-gold accent. Every surface/line/text
-     colour flows from these tokens so the theme stays consistent. */
+  /* "SUPER TERRAIN 86" palette — two moods of one theme.
+     DARK  = retro-terminal: near-black warm background, neon orange-red
+             outlines/text, amber-gold accent.
+     LIGHT = the same blueprint printed on warm drafting paper: burnt-orange
+             ink lines, deep ochre accent.
+     Every surface/line/text colour flows from these tokens so both moods stay
+     consistent.
 
-  /* Raw palette (the source of truth) */
-  --t86-black: #0c0708;          /* page background */
-  --t86-panel: #17090b;          /* panel / card surface (a hair above black) */
-  --t86-raised: #210d0f;         /* inputs / inset rows */
-  --t86-orange: #ff5a1f;         /* neon orange — primary lines & borders */
-  --t86-orange-soft: rgba(255, 90, 31, 0.35);
-  --t86-flame: #ff8a4c;          /* readable orange text + primary-button fill */
-  --t86-flame-hi: #ffa066;       /* primary-button hover */
-  --t86-flame-dim: rgba(255, 138, 76, 0.55);
-  --t86-amber: #ffb020;          /* amber-gold accent (the logo colour) */
-  --t86-amber-hi: #ffc247;
-  --t86-red: #ff3b3b;            /* alerts / needs-attention */
-  --t86-ink: #1a0a00;            /* dark ink for text on amber fills */
+     HOW THE SWITCHING WORKS
+     Each colour is written once as `light-dark(<light value>, <dark value>)`.
+     The browser picks a side based on the `color-scheme` in effect:
+       - no `data-theme` on <html>  → `color-scheme: light dark` → follows the
+         operating system setting.
+       - `data-theme="light"`/`"dark"` → pins `color-scheme`, so the manual
+         toggle wins over the system.
+     `src/theme.ts` sets that attribute; `index.html` sets it again before the
+     first paint so the page never flashes the wrong colours.
+     To re-theme: edit ONLY the `--t86-*` block. Everything else references it. */
+
+  color-scheme: light dark;
+
+  /* Raw palette (the source of truth) — light value first, dark value second */
+  --t86-black: light-dark(#efe7d9, #0c0708);          /* page background */
+  --t86-panel: light-dark(#fdf8ef, #17090b);          /* panel / card surface */
+  --t86-raised: light-dark(#e6dac6, #210d0f);         /* inputs / inset rows */
+  --t86-orange: light-dark(#c0410d, #ff5a1f);         /* primary lines & borders */
+  --t86-orange-soft: light-dark(rgba(192, 65, 13, 0.32), rgba(255, 90, 31, 0.35));
+  --t86-flame: light-dark(#8a3410, #ff8a4c);          /* body text + primary-button fill */
+  --t86-flame-hi: light-dark(#6f2809, #ffa066);       /* primary-button hover */
+  --t86-flame-dim: light-dark(rgba(122, 46, 14, 0.78), rgba(255, 138, 76, 0.55));
+  --t86-amber: light-dark(#9a6100, #ffb020);          /* amber-gold accent (the logo colour) */
+  --t86-amber-hi: light-dark(#7d4e00, #ffc247);
+  --t86-red: light-dark(#c0271c, #ff3b3b);            /* alerts / needs-attention */
+  --t86-ink: light-dark(#fff6ea, #1a0a00);            /* text on flame/amber fills */
 
   /* Semantic mapping onto the app's existing token names */
   --pixel-paper: var(--t86-black);   /* page / main content background */
   --pixel-bg: var(--t86-panel);      /* panel + card surface */
   --pixel-surface-2: var(--t86-raised);
   --pixel-fg: var(--t86-flame);      /* foreground (used by BuildingSwitcher) */
-  --pixel-border: var(--t86-orange); /* neon edge */
+  --pixel-border: var(--t86-orange); /* the ink edge */
   --pixel-border-light: var(--t86-orange-soft);
   --pixel-accent: var(--t86-amber);  /* amber highlight */
   --pixel-green: var(--t86-amber);   /* "ok/live" — amber (no green in theme) */
-  --pixel-shadow: 2px 2px 0px #000000;
+
+  /* Hard offset shadow (no blur — the pixel-art "stamp"). Solid black reads
+     right on near-black; on paper it would be a heavy slab, so light mode uses
+     a translucent warm brown instead. */
+  --pixel-shadow-color: light-dark(rgba(74, 32, 10, 0.22), #000000);
+  --pixel-shadow: 2px 2px 0px var(--pixel-shadow-color);
+
+  /* Dimmer behind modals */
+  --pixel-scrim: light-dark(rgba(58, 28, 10, 0.38), rgba(0, 0, 0, 0.55));
 
   /* Text */
   --pixel-text: var(--t86-flame);
   --pixel-text-dim: var(--t86-flame-dim);
-  --pixel-btn-bg: rgba(255, 90, 31, 0.08);
-  --pixel-btn-hover-bg: rgba(255, 90, 31, 0.18);
+  --pixel-btn-bg: light-dark(rgba(192, 65, 13, 0.07), rgba(255, 90, 31, 0.08));
+  --pixel-btn-hover-bg: light-dark(rgba(192, 65, 13, 0.15), rgba(255, 90, 31, 0.18));
   --pixel-btn-disabled-opacity: 0.35;
 
-  /* Active/selected row — translucent orange wash */
-  --pixel-active-bg: rgba(255, 90, 31, 0.30);
+  /* Active/selected row — an orange wash on dark, a solid orange fill on paper
+     (a light wash on paper is too faint to read as "selected"). */
+  --pixel-active-bg: light-dark(rgba(192, 65, 13, 0.90), rgba(255, 90, 31, 0.30));
+  --pixel-active-text: light-dark(#fff6ea, #ffffff);
 
-  /* Primary action button — flame-orange fill, neon-orange edge, dark ink.
+  /* Room header tints in the employees sidebar */
+  --pixel-room-live-bg: light-dark(rgba(154, 97, 0, 0.13), rgba(255, 176, 32, 0.10));
+  --pixel-room-bg: light-dark(rgba(192, 65, 13, 0.05), rgba(255, 90, 31, 0.04));
+
+  /* Faint grid lines on the page background */
+  --pixel-grid-line: light-dark(rgba(192, 65, 13, 0.055), rgba(255, 90, 31, 0.05));
+
+  /* Primary action button — flame fill, orange edge, contrasting ink.
      One token drives every CTA (+ New task, Launch, Call In, Save…). */
   --pixel-agent-bg: var(--t86-flame);
   --pixel-agent-hover-bg: var(--t86-flame-hi);
@@ -54,19 +88,33 @@
   /* Hints & confirmations */
   --pixel-hint-bg: var(--t86-orange);
   --pixel-reset-text: var(--t86-amber);
-  --pixel-danger-bg: #b0241a;
+  --pixel-danger-bg: light-dark(#c0271c, #b0241a);
+  --pixel-danger-text: #fff6ea;
   /* Danger foreground (banner border + "Launch failed" text) — theme red. */
   --pixel-danger: var(--t86-red);
 
   /* Vignette — retired in the flat layout */
   --pixel-vignette: none;
 
+  /* The employee avatars are 90s videophone feeds. A CRT tube is dark glass in
+     any lighting, so the screen and its overlays stay dark in both moods —
+     only the frame around them follows the theme. */
+  --pixel-crt-screen: #17090b;
+  --pixel-crt-scanline: rgba(0, 0, 0, 0.32);
+  --pixel-crt-tint: rgba(255, 120, 40, 0.10);
+  --pixel-crt-glow: light-dark(rgba(192, 65, 13, 0.30), rgba(255, 90, 31, 0.5));
+  --pixel-crt-glow-wide: light-dark(rgba(192, 65, 13, 0.16), rgba(255, 90, 31, 0.28));
+  /* The "LIVE" badge sits on top of a CRT feed, so it stays dark too. */
+  --pixel-badge-bg: rgba(12, 7, 8, 0.72);
+
   /* Status dot colors (kept semantically distinct) */
   --pixel-status-permission: var(--t86-red);
   /* "Waiting for input" is deep blue with a pulsating glow (see
      .pixel-agents-waiting-glow) — keep the glow rgba in sync with this. */
   --pixel-status-waiting: #0313A6;
-  --pixel-status-active: var(--t86-orange);
+  --pixel-status-active: light-dark(#d94a10, #ff5a1f);
+  /* An offline / no-status dot: a faint version of the text colour. */
+  --pixel-status-idle: light-dark(rgba(122, 46, 14, 0.28), rgba(255, 138, 76, 0.25));
 
   /* z-index layers */
   --pixel-overlay-z: 100;
@@ -74,18 +122,24 @@
   --pixel-controls-z: 50;
 }
 
+/* Manual override — pinning `color-scheme` is what makes every `light-dark()`
+   above resolve to the chosen side, and it also switches native scrollbars and
+   form controls. Set by src/theme.ts. */
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
 html, body, #root {
   margin: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
   font-family: 'Open Sans', sans-serif;
-  color: var(--pixel-fg, #ff8a4c);
-  /* Near-black base with a faint neon grid, echoing the terrain blueprint. */
-  background-color: var(--pixel-paper, #0c0708);
+  color: var(--pixel-fg);
+  /* Base colour with a faint grid, echoing the terrain blueprint. */
+  background-color: var(--pixel-paper);
   background-image:
-    linear-gradient(rgba(255, 90, 31, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 90, 31, 0.05) 1px, transparent 1px);
+    linear-gradient(var(--pixel-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pixel-grid-line) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 

@@ -39,7 +39,7 @@ function WorkerChip({ worker }: { worker: WorkerStatusEntry }) {
           width: 8,
           height: 8,
           borderRadius: '50%',
-          backgroundColor: disconnected ? '#666' : worker.color,
+          backgroundColor: disconnected ? 'var(--pixel-text-dim)' : worker.color,
           flexShrink: 0,
         }}
       />

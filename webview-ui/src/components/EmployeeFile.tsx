@@ -94,7 +94,7 @@ export function EmployeeFile({ officeState, agentId, offlineAgent, defaultWorksp
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0,0,0,0.5)',
+        background: 'var(--pixel-scrim)',
         // Rendered inside PolaroidBar's pointerEvents:'none' container — restore
         // clicks so the inputs/buttons/backdrop work (matches ProfileCard).
         pointerEvents: 'auto',

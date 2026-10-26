@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { execSync } from 'child_process';
-import { PROJECT_DIR_SCAN_INTERVAL_MS, JSONL_SCAN_INTERVAL_MS, STALE_CHECK_INTERVAL_MS } from './constants.js';
+import { PROJECT_DIR_SCAN_INTERVAL_MS, JSONL_SCAN_INTERVAL_MS, STALE_CHECK_INTERVAL_MS, SESSION_CWD_READ_BYTES } from './constants.js';
 
 export interface ScannerCallbacks {
 	onNewSession(projectDir: string, jsonlFile: string, projectName: string): void;
@@ -55,6 +55,39 @@ export function getLiveSessionIds(): Set<string> | null {
 		}
 	}
 	return ids;
+}
+
+/**
+ * Find the first `cwd` recorded in JSONL text. Claude Code writes the session's
+ * real working folder on its records, which is the only exact source: the
+ * project hash dir is lossy (`/my-site.com` and `/my-site-com` both hash to
+ * `-my-site-com`), so decoding it can pick the wrong folder or fail entirely.
+ * A trailing partial line is skipped.
+ */
+export function extractCwdFromJsonl(text: string): string | null {
+	for (const line of text.split('\n')) {
+		if (!line.includes('"cwd"')) continue;
+		try {
+			const record = JSON.parse(line) as { cwd?: unknown };
+			if (typeof record.cwd === 'string' && record.cwd) return record.cwd;
+		} catch { /* partial or malformed line */ }
+	}
+	return null;
+}
+
+/** Read the start of a session JSONL and return its `cwd`, or null if not written yet. */
+export function readSessionCwd(jsonlFile: string): string | null {
+	let fd: number | undefined;
+	try {
+		fd = fs.openSync(jsonlFile, 'r');
+		const buf = Buffer.alloc(SESSION_CWD_READ_BYTES);
+		const bytesRead = fs.readSync(fd, buf, 0, SESSION_CWD_READ_BYTES, 0);
+		return extractCwdFromJsonl(buf.toString('utf-8', 0, bytesRead));
+	} catch {
+		return null;
+	} finally {
+		if (fd !== undefined) fs.closeSync(fd);
+	}
 }
 
 /**

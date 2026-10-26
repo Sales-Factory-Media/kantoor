@@ -3,6 +3,8 @@ export const SERVER_PORT = 3333;
 export const PROJECT_DIR_SCAN_INTERVAL_MS = 2000;
 export const JSONL_SCAN_INTERVAL_MS = 1000;
 export const STALE_CHECK_INTERVAL_MS = 2000; // check for dead sessions every 2s
+/** How much of a session JSONL to read when looking for its real working folder (`cwd`). */
+export const SESSION_CWD_READ_BYTES = 1024 * 1024; // resumed sessions can put ~70KB+ of preamble before the first cwd
 export const CLICKUP_POLL_INTERVAL_MS = 300000; // poll ClickUp every 5 minutes
 
 // ── Peers / Conference ──────────────────────────────────────

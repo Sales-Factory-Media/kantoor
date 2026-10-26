@@ -197,7 +197,7 @@ export function AgentSidebar({
               background: 'var(--pixel-bg)',
               border: '2px solid var(--pixel-border)',
               borderRadius: 0,
-              boxShadow: '2px 2px 0px #0a0a14',
+              boxShadow: 'var(--pixel-shadow)',
               cursor: peersBrokerAvailable === false ? 'not-allowed' : 'pointer',
               opacity: peersBrokerAvailable === false ? 0.5 : 1,
               userSelect: 'none',
@@ -220,7 +220,7 @@ export function AgentSidebar({
               background: 'var(--pixel-bg)',
               border: '2px solid var(--pixel-border)',
               borderRadius: 0,
-              boxShadow: '2px 2px 0px #0a0a14',
+              boxShadow: 'var(--pixel-shadow)',
               cursor: 'pointer',
               userSelect: 'none',
             }}

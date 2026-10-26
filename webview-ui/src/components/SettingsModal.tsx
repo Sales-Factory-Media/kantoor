@@ -45,7 +45,7 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode,
           left: 0,
           width: '100%',
           height: '100%',
-          background: 'rgba(0, 0, 0, 0.5)',
+          background: 'var(--pixel-scrim)',
           zIndex: 49,
         }}
       />
@@ -140,7 +140,7 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode,
               justifyContent: 'center',
               fontSize: '14px',
               lineHeight: 1,
-              color: '#fff',
+              color: 'var(--pixel-agent-text)',
             }}
           >
             {soundLocal ? 'X' : ''}
@@ -162,7 +162,7 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode,
                 width: 6,
                 height: 6,
                 borderRadius: '50%',
-                background: 'rgba(90, 140, 255, 0.8)',
+                background: 'var(--pixel-accent)',
                 flexShrink: 0,
               }}
             />

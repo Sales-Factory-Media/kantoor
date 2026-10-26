@@ -267,7 +267,7 @@ export function PolaroidGrid({ officeState, agents, agentStatuses, knownProjects
                       alignItems: 'center',
                       gap: 4,
                       padding: '2px 5px',
-                      background: 'rgba(12, 7, 8, 0.72)',
+                      background: 'var(--pixel-badge-bg)',
                       border: `1px solid ${EDGE}`,
                     }}
                   >
@@ -298,6 +298,17 @@ export function PolaroidGrid({ officeState, agents, agentStatuses, knownProjects
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16, fontWeight: 'bold', color: INK }}>
                     <ProjectLogo logo={projectLogo(ch.workspacePath, project)} size={18} />
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{project}</span>
+                    {/* Server resolves the repo's origin remote and opens it in
+                        Chrome (the dashboard itself may run in another browser). */}
+                    {ch.workspacePath && (
+                      <button
+                        onClick={() => vscode.postMessage({ type: 'openRepoOnGithub', workspacePath: ch.workspacePath })}
+                        title="Open this repo on GitHub (in Chrome)"
+                        style={{ flexShrink: 0, marginLeft: 'auto', padding: 0, background: 'none', border: 'none', color: 'var(--pixel-accent)', fontFamily: 'inherit', fontSize: 13, fontWeight: 'bold', cursor: 'pointer' }}
+                      >
+                        GitHub ↗
+                      </button>
+                    )}
                   </div>
                 )}
                 {ch.roleShort && <div style={{ fontSize: 15, color: INK_DIM }}>{ch.roleShort}</div>}

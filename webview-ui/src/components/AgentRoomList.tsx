@@ -124,7 +124,7 @@ export function AgentRoomList({
               padding: '3px 6px',
               fontSize: '18px',
               color: group.liveAgents.length > 0 ? 'var(--pixel-green)' : 'var(--pixel-text-dim)',
-              background: group.liveAgents.length > 0 ? 'rgba(255, 176, 32, 0.10)' : 'rgba(255, 90, 31, 0.04)',
+              background: group.liveAgents.length > 0 ? 'var(--pixel-room-live-bg)' : 'var(--pixel-room-bg)',
               borderBottom: '1px solid var(--pixel-border)',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -326,7 +326,7 @@ export function AgentRoomList({
                       width: 6,
                       height: 6,
                       borderRadius: '50%',
-                      background: dot ? dot.color : 'rgba(255,138,76,0.25)',
+                      background: dot ? dot.color : 'var(--pixel-status-idle)',
                       flexShrink: 0,
                     }}
                   />
@@ -341,7 +341,7 @@ export function AgentRoomList({
                     <span
                       style={{
                         fontSize: '22px',
-                        color: isSelected ? '#fff' : 'var(--pixel-text)',
+                        color: isSelected ? 'var(--pixel-active-text)' : 'var(--pixel-text)',
                         fontWeight: isSelected ? 'bold' : undefined,
                       }}
                     >
@@ -475,7 +475,7 @@ export function AgentRoomList({
                   padding: '3px 6px',
                   fontSize: '18px',
                   color: isClickable ? 'var(--pixel-accent)' : group.liveAgents.length > 0 ? 'var(--pixel-green)' : 'var(--pixel-text-dim)',
-                  background: group.liveAgents.length > 0 ? 'rgba(255, 176, 32, 0.10)' : 'rgba(255, 90, 31, 0.04)',
+                  background: group.liveAgents.length > 0 ? 'var(--pixel-room-live-bg)' : 'var(--pixel-room-bg)',
                   borderBottom: '1px solid var(--pixel-border)',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',

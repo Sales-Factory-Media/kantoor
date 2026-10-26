@@ -85,14 +85,14 @@ export function WorkingEmployees({
                     width: 6,
                     height: 6,
                     borderRadius: '50%',
-                    background: dot ? dot.color : 'rgba(255,255,255,0.2)',
+                    background: dot ? dot.color : 'var(--pixel-status-idle)',
                     flexShrink: 0,
                   }}
                 />
                 <span
                   style={{
                     fontSize: '20px',
-                    color: isSelected ? '#fff' : 'var(--pixel-text)',
+                    color: isSelected ? 'var(--pixel-active-text)' : 'var(--pixel-text)',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',

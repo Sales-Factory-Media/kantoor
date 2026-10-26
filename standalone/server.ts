@@ -5,7 +5,7 @@ import type { WebSocket } from 'ws';
 import type { MessageSink } from '../src/types.js';
 import { loadKnownProjects, addKnownProject, initProjectStore } from '../src/projectStore.js';
 import { SERVER_PORT, DESIGNER_ROLE_SHORT, VISUAL_DESIGNER_ROLE_SHORT, VISUAL_QA_ROLE_SHORT, JAN_ROLE_SHORT, DEFAULT_WORKER_ROLES } from './constants.js';
-import { ProjectScanner, decodeProjectHash, getLiveSessionIds } from './projectScanner.js';
+import { ProjectScanner, decodeProjectHash, getLiveSessionIds, readSessionCwd } from './projectScanner.js';
 import { StandaloneAgentManager } from './standaloneAgentManager.js';
 import {
 	loadPersistentAgents,
@@ -31,6 +31,7 @@ import { createDispatchRegistry, releaseTicket } from './dispatchRegistry.js';
 import { createDelegationStore, getPendingDelegations } from './delegationStore.js';
 import { handleConfirmDelegation, handleDiscardDelegation, handlePostponeDelegation, loadDelegationsIntoStore } from './delegationHandlers.js';
 import { openUrlInExternalBrowser } from './openExternal.js';
+import { openWorkspaceRepoOnGithub } from './githubRepo.js';
 import { runMigrations } from '../src/db/migrate.js';
 import { migrateLegacyJsonIntoDb } from '../src/db/migrateFromJson.js';
 import { initActiveBuilding, listBuildings, switchActiveBuilding } from '../src/db/activeBuilding.js';
@@ -340,6 +341,7 @@ const messageHandlers: Record<string, (ws: WebSocket, msg: Record<string, unknow
 		handlePostponeDelegation(msg, ctx);
 	},
 	openExternalUrl: (_ws, msg) => openUrlInExternalBrowser(String(msg.url ?? '')),
+	openRepoOnGithub: (_ws, msg) => { openWorkspaceRepoOnGithub(String(msg.workspacePath ?? '')).catch(() => {}); },
 	clickupRefresh: (_ws, _msg, ctx) => { handleClickupRefresh(ctx).catch(() => {}); },
 	clickupStartWork: (_ws, msg, ctx) => {
 		if (rejectIfWorker(ctx, 'clickupStartWork')) return;
@@ -569,9 +571,14 @@ async function main(): Promise<void> {
 
 	// ── Project scanner ──────────────────────────────────────
 	const scanner = new ProjectScanner({
-		onNewSession(projectDir, jsonlFile, projectName) {
+		onNewSession(projectDir, jsonlFile, dirProjectName) {
 			if (!agentManager.hasSession(jsonlFile)) {
-				const workspacePath = getWorkspacePath(projectDir);
+				// Prefer the session's own recorded cwd — the hash-dir decode is a
+				// lossy guess (e.g. `my-site.com` vs `my-site-com` share one dir) and
+				// its fallback name is just the last dash segment ("com").
+				const sessionCwd = readSessionCwd(jsonlFile);
+				const workspacePath = sessionCwd ?? getWorkspacePath(projectDir);
+				const projectName = sessionCwd ? path.basename(sessionCwd) : dirProjectName;
 				addKnownProject(projectName, workspacePath || projectDir);
 				const sessionId = path.basename(jsonlFile, '.jsonl');
 				let pa = findPersistentAgentBySession(sessionId);

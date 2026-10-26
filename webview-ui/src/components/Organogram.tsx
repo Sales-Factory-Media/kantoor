@@ -15,12 +15,12 @@ function nodeContent(node: { data: OrganogramNode }): string {
   const d = node.data
   const isGroup = d.nodeType === 'team' || d.nodeType === 'project'
   const bg = isGroup
-    ? '#2a2a3e'
+    ? 'var(--pixel-surface-2)'
     : d.isOnline
-      ? 'var(--pixel-accent, #7af47a)'
-      : 'var(--pixel-bg, #1e1e2e)'
-  const textColor = d.isOnline && !isGroup ? '#0a0a14' : 'var(--pixel-text, #cdd6f4)'
-  const borderStyle = isGroup ? '2px dashed var(--pixel-border, #45475a)' : '2px solid var(--pixel-border, #45475a)'
+      ? 'var(--pixel-accent)'
+      : 'var(--pixel-bg)'
+  const textColor = d.isOnline && !isGroup ? 'var(--pixel-agent-text)' : 'var(--pixel-text)'
+  const borderStyle = isGroup ? '2px dashed var(--pixel-border)' : '2px solid var(--pixel-border)'
   const icon = d.nodeType === 'project' ? '&#128187; ' : d.nodeType === 'team' ? '&#127912; ' : ''
 
   const ticket = d.currentTicketName
@@ -35,7 +35,7 @@ function nodeContent(node: { data: OrganogramNode }): string {
       border-radius:0;
       padding:6px 10px;
       text-align:center;
-      box-shadow:2px 2px 0px #0a0a14;
+      box-shadow:2px 2px 0px var(--pixel-shadow-color);
       font-family:'FS Pixel Sans',monospace;
       font-size:14px;
       user-select:none;
@@ -112,7 +112,7 @@ export function Organogram({ visible, onClose, organogram, onSelectAgent }: Orga
       .nodeButtonX(() => -12)
       .nodeButtonY(() => -12)
       .linkUpdate(function (this: SVGPathElement) {
-        select(this).attr('stroke', 'var(--pixel-border, #45475a)')
+        select(this).attr('stroke', 'var(--pixel-border)')
       })
       .initialExpandLevel(1)
       .compact(false)
@@ -142,7 +142,7 @@ export function Organogram({ visible, onClose, organogram, onSelectAgent }: Orga
       style={{
         position: 'fixed',
         top: 0, left: 0, right: 0, bottom: 0,
-        background: 'rgba(0,0,0,0.7)',
+        background: 'var(--pixel-scrim)',
         zIndex: 1000,
         display: 'flex',
         alignItems: 'center',
@@ -160,7 +160,7 @@ export function Organogram({ visible, onClose, organogram, onSelectAgent }: Orga
           width: '90vw',
           height: '85vh',
           overflow: 'hidden',
-          boxShadow: '4px 4px 0px #0a0a14',
+          boxShadow: '4px 4px 0px var(--pixel-shadow-color)',
           color: 'var(--pixel-text)',
           display: 'flex',
           flexDirection: 'column',

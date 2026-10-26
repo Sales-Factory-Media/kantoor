@@ -56,7 +56,7 @@ function WorkerPicker({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0,0,0,0.5)',
+        background: 'var(--pixel-scrim)',
       }}
       onClick={onClose}
     >
@@ -471,7 +471,7 @@ function WorkerList({ workers }: { workers: WorkerStatusEntry[] }) {
               width: 10,
               height: 10,
               borderRadius: '50%',
-              backgroundColor: w.status === 'disconnected' ? '#666' : w.color,
+              backgroundColor: w.status === 'disconnected' ? 'var(--pixel-text-dim)' : w.color,
               flexShrink: 0,
               opacity: w.status === 'disconnected' ? 0.5 : 1,
             }}

@@ -31,7 +31,7 @@ export function ConfirmDialog({ message, confirmLabel = 'Fire', onConfirm, onCan
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0,0,0,0.5)',
+        background: 'var(--pixel-scrim)',
       }}
       onClick={onCancel}
     >
@@ -73,9 +73,9 @@ export function ConfirmDialog({ message, confirmLabel = 'Fire', onConfirm, onCan
             style={{
               padding: '4px 12px',
               fontSize: '18px',
-              color: '#fff',
-              background: '#c53030',
-              border: '2px solid #9b2c2c',
+              color: 'var(--pixel-danger-text)',
+              background: 'var(--pixel-danger-bg)',
+              border: '2px solid var(--pixel-danger)',
               borderRadius: 0,
               cursor: 'pointer',
             }}

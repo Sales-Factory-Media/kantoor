@@ -17,7 +17,7 @@ vi.mock('child_process', () => ({
 
 import * as fs from 'fs';
 import { execSync } from 'child_process';
-import { getLiveSessionIds, decodeProjectHash } from './projectScanner.js';
+import { getLiveSessionIds, decodeProjectHash, extractCwdFromJsonl } from './projectScanner.js';
 
 const mockFs = vi.mocked(fs);
 const mockExecSync = vi.mocked(execSync);
@@ -138,5 +138,30 @@ describe('decodeProjectHash', () => {
 		// which is a meta-project, so it should recursively decode the inner hash
 		const result = decodeProjectHash('-mock-home--claude-projects--Users-jasper-Projects-actual');
 		expect(result).toBe('/Users/jasper/Projects/actual');
+	});
+});
+
+describe('extractCwdFromJsonl', () => {
+	it('returns the cwd from the first record that has one', () => {
+		const text = [
+			JSON.stringify({ type: 'file-history-snapshot' }),
+			JSON.stringify({ type: 'user', cwd: '/Users/x/Projects/my-love-test-com' }),
+			JSON.stringify({ type: 'user', cwd: '/somewhere/else' }),
+		].join('\n');
+		expect(extractCwdFromJsonl(text)).toBe('/Users/x/Projects/my-love-test-com');
+	});
+
+	it('keeps dots that the project hash loses', () => {
+		const text = JSON.stringify({ type: 'user', cwd: '/Users/x/Projects/my-love-test.com' });
+		expect(extractCwdFromJsonl(text)).toBe('/Users/x/Projects/my-love-test.com');
+	});
+
+	it('skips a truncated trailing line', () => {
+		expect(extractCwdFromJsonl('{"type":"user","cwd":"/Users/x/Proj')).toBeNull();
+	});
+
+	it('returns null when no record has a cwd', () => {
+		expect(extractCwdFromJsonl(JSON.stringify({ type: 'summary' }))).toBeNull();
+		expect(extractCwdFromJsonl('')).toBeNull();
 	});
 });

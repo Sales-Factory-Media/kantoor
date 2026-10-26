@@ -77,7 +77,7 @@ export function IdentifyWorkerModal({ worker, onClose }: IdentifyWorkerModalProp
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0,0,0,0.5)',
+        background: 'var(--pixel-scrim)',
       }}
       onClick={onClose}
     >
@@ -164,9 +164,9 @@ export function IdentifyWorkerModal({ worker, onClose }: IdentifyWorkerModalProp
                       style={{
                         fontSize: '13px',
                         fontWeight: 'bold',
-                        color: 'var(--pixel-bg)',
-                        background: '#5cc46a',
-                        border: '2px solid #0a0a14',
+                        color: 'var(--pixel-agent-text)',
+                        background: 'var(--pixel-accent)',
+                        border: '2px solid var(--pixel-border)',
                         borderRadius: 0,
                         padding: '1px 6px',
                         whiteSpace: 'nowrap',

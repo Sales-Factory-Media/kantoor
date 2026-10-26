@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { OfficeState } from '../office/engine/officeState.js'
 import type { OfflineAgent } from '../hooks/useExtensionMessages.js'
 import { vscode } from '../vscodeApi.js'
+import { AgentSearchSelect } from './AgentSearchSelect.js'
+import type { AgentOption } from './AgentSearchSelect.js'
 
 interface ConferenceModalProps {
   officeState: OfficeState
@@ -20,8 +22,7 @@ export function ConferenceModal({ officeState, agents, offlineAgents, onClose }:
   // them. Offline persistent agents come from `offlineAgents`; busy ones are
   // excluded from that list server-side, so we pull them from the live
   // characters too. Keyed by persistentAgentId (the id the backend expects).
-  type EligibleAgent = { id: string; name?: string; roleShort?: string; projectName?: string }
-  const eligibleById = new Map<string, EligibleAgent>()
+  const eligibleById = new Map<string, AgentOption>()
   for (const a of offlineAgents) {
     if (!a.isPersistent) continue
     eligibleById.set(a.sessionId, { id: a.sessionId, name: a.name, roleShort: a.roleShort, projectName: a.projectName })
@@ -40,7 +41,7 @@ export function ConferenceModal({ officeState, agents, offlineAgents, onClose }:
   const conferenceEligible = [...eligibleById.values()]
 
   // Group eligible agents by project
-  const agentsByProject = new Map<string, EligibleAgent[]>()
+  const agentsByProject = new Map<string, AgentOption[]>()
   for (const a of conferenceEligible) {
     const project = a.projectName || 'No project'
     const group = agentsByProject.get(project) || []
@@ -67,7 +68,7 @@ export function ConferenceModal({ officeState, agents, offlineAgents, onClose }:
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0,0,0,0.5)',
+        background: 'var(--pixel-scrim)',
       }}
       onClick={onClose}
     >
@@ -90,71 +91,8 @@ export function ConferenceModal({ officeState, agents, offlineAgents, onClose }:
           Start Conference
         </span>
 
-        {/* Agent 1 selector */}
-        <div>
-          <div style={{ fontSize: '18px', color: 'var(--pixel-text-dim)', marginBottom: 2 }}>
-            Agent 1
-          </div>
-          <select
-            value={agent1 || ''}
-            onChange={(e) => setAgent1(e.target.value || null)}
-            style={{
-              width: '100%',
-              padding: '4px 6px',
-              fontSize: '20px',
-              color: 'var(--pixel-text)',
-              background: 'var(--pixel-bg)',
-              border: '2px solid var(--pixel-border)',
-              borderRadius: 0,
-              outline: 'none',
-              boxSizing: 'border-box',
-            }}
-          >
-            <option value="">Select agent...</option>
-            {projectGroups.map(([project, groupAgents]) => (
-              <optgroup key={project} label={project}>
-                {groupAgents.map((a) => (
-                  <option key={a.id} value={a.id} disabled={a.id === agent2}>
-                    {a.name || a.id.slice(0, 8)}{a.roleShort ? ` \u2014 ${a.roleShort}` : ''}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </div>
-
-        {/* Agent 2 selector */}
-        <div>
-          <div style={{ fontSize: '18px', color: 'var(--pixel-text-dim)', marginBottom: 2 }}>
-            Agent 2
-          </div>
-          <select
-            value={agent2 || ''}
-            onChange={(e) => setAgent2(e.target.value || null)}
-            style={{
-              width: '100%',
-              padding: '4px 6px',
-              fontSize: '20px',
-              color: 'var(--pixel-text)',
-              background: 'var(--pixel-bg)',
-              border: '2px solid var(--pixel-border)',
-              borderRadius: 0,
-              outline: 'none',
-              boxSizing: 'border-box',
-            }}
-          >
-            <option value="">Select agent...</option>
-            {projectGroups.map(([project, groupAgents]) => (
-              <optgroup key={project} label={project}>
-                {groupAgents.map((a) => (
-                  <option key={a.id} value={a.id} disabled={a.id === agent1}>
-                    {a.name || a.id.slice(0, 8)}{a.roleShort ? ` \u2014 ${a.roleShort}` : ''}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </div>
+        <AgentSearchSelect label="Agent 1" groups={projectGroups} value={agent1} onChange={setAgent1} disabledId={agent2} />
+        <AgentSearchSelect label="Agent 2" groups={projectGroups} value={agent2} onChange={setAgent2} disabledId={agent1} />
 
         {/* Topic */}
         <div>
