@@ -22,13 +22,14 @@ import type { ServerContext } from './serverContext.js';
 import {
 	getActiveBuildingConnectorConfig,
 	patchActiveBuildingConnectorConfig,
+	getAppSetting,
+	setAppSetting,
 } from '../src/db/settingsStore.js';
 import {
 	computeDesignFleetCapacity,
 	computeDevFleetCapacity,
 } from './capacity.js';
 import {
-	ANNOUNCE_REMINDER,
 	EXIT_REMINDER,
 	launchPersistentAgentSession,
 	type TicketInfo,
@@ -56,8 +57,38 @@ import { delegationExcludeSet } from './delegationStore.js';
 
 // ── Polling ──────────────────────────────────────────────────
 
+// ── Watching toggle ──────────────────────────────────────────
+// Global on/off switch for automatic ticket fetching (the 5-minute poll AND
+// the one-off fetch on boot / building switch). Off by default — an unset
+// setting reads false. "Fetch now" in the webview always works regardless.
+
+export function getWatchingEnabled(): boolean {
+	return getAppSetting<boolean>('watchingEnabled') === true;
+}
+
+/** Fetch once and start the poll loop — but only when watching is on. */
+export function startClickupWatching(ctx: ServerContext): void {
+	if (!getWatchingEnabled()) return;
+	if (!ctx.connector || !ctx.connector.isConfigured()) return;
+	startClickupPolling(ctx);
+	handleClickupRefresh(ctx).catch(err => console.error('[Standalone] Initial ticket fetch failed:', err));
+}
+
+export function handleSetWatching(msg: Record<string, unknown>, ctx: ServerContext): void {
+	const enabled = msg.enabled === true;
+	setAppSetting('watchingEnabled', enabled);
+	ctx.broadcastSink.postMessage({ type: 'watchingLoaded', enabled });
+	if (enabled) {
+		startClickupWatching(ctx);
+	} else {
+		stopClickupPolling(ctx);
+		console.log('[Standalone] Ticket watching turned off');
+	}
+}
+
 export function startClickupPolling(ctx: ServerContext): void {
 	if (ctx.clickupTimer) return;
+	if (!getWatchingEnabled()) return;
 	if (!ctx.connector || !ctx.connector.isConfigured()) return;
 	const label = ctx.activeBuilding?.name ?? 'building';
 	console.log(`[Standalone] Starting ${ctx.connector.type} polling for ${label}...`);
@@ -406,7 +437,7 @@ export function handleJanDesignBriefing(msg: Record<string, unknown>, ctx: Serve
 	const initialTask = (ticketStatus === 'to refine'
 		? buildJanRefineInitialTask(ticketId, ticketName, ticketUrl)
 		: buildJanSingleTodoInitialTask(ticketId, ticketName, ticketUrl)
-	) + ANNOUNCE_REMINDER + EXIT_REMINDER;
+	) + EXIT_REMINDER;
 
 	const result = launchPersistentAgentSession(
 		jan,

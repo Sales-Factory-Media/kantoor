@@ -125,6 +125,7 @@ export interface HandlerCtx {
   setPendingWorkers: Setter<PendingWorker[]>
   setIdentityPrompt: Setter<IdentityPrompt | null>
   setAutoMode: Setter<boolean>
+  setWatching: Setter<boolean>
   setPendingDelegations: Setter<PendingDelegation[]>
   setDispatchError: Setter<string | null>
 }

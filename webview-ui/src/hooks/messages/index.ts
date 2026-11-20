@@ -58,6 +58,7 @@ export const messageHandlers: Record<string, MessageHandler> = {
   delegationError: tickets.handleDispatchError,
   clickupStartWorkError: tickets.handleDispatchError,
   autoModeLoaded: tickets.handleAutoModeLoaded,
+  watchingLoaded: tickets.handleWatchingLoaded,
   delegationPending: tickets.handleDelegationPending,
 
   // ── Presence / identity ──

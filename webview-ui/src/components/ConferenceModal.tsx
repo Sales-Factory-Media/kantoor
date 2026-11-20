@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { OfficeState } from '../office/engine/officeState.js'
 import type { OfflineAgent } from '../hooks/useExtensionMessages.js'
 import { vscode } from '../vscodeApi.js'
+import { submitOnCmdEnter } from '../keyboard.js'
 import { AgentSearchSelect } from './AgentSearchSelect.js'
 import type { AgentOption } from './AgentSearchSelect.js'
 
@@ -59,6 +60,17 @@ export function ConferenceModal({ officeState, agents, offlineAgents, onClose }:
 
   const canStart = agent1 && agent2 && agent1 !== agent2 && topic.trim().length > 0
 
+  const submit = () => {
+    if (!canStart) return
+    vscode.postMessage({
+      type: 'startConference',
+      agent1Id: agent1,
+      agent2Id: agent2,
+      topic: topic.trim(),
+    })
+    onClose()
+  }
+
   return (
     <div
       style={{
@@ -115,6 +127,7 @@ export function ConferenceModal({ officeState, agents, offlineAgents, onClose }:
             }}
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
+            onKeyDown={submitOnCmdEnter(submit)}
             placeholder="What should they discuss?"
             autoFocus
           />
@@ -138,16 +151,8 @@ export function ConferenceModal({ officeState, agents, offlineAgents, onClose }:
           </button>
           <button
             disabled={!canStart}
-            onClick={() => {
-              if (!canStart) return
-              vscode.postMessage({
-                type: 'startConference',
-                agent1Id: agent1,
-                agent2Id: agent2,
-                topic: topic.trim(),
-              })
-              onClose()
-            }}
+            onClick={submit}
+            title="Start (⌘+Enter)"
             style={{
               padding: '4px 12px',
               fontSize: '18px',

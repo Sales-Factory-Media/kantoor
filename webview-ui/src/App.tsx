@@ -28,7 +28,7 @@ function getOfficeState(): OfficeState {
 }
 
 function App() {
-  const { agents, selectedAgent, selectAgent, agentTools, agentStatuses, subagentTools, layoutReady, offlineAgents, knownProjects, saveAgentMeta, forgetAgent, clickupTickets, clickupConfigured, clickupListIds, clickupNextFetchAt, workers, organogram, janDesignConfig, buildings, activeBuildingId, projectMemberships, pendingWorkers, dismissPendingWorker, identityPrompt, dismissIdentityPrompt, autoMode, pendingDelegations, dispatchError, dismissDispatchError } = useExtensionMessages(getOfficeState)
+  const { agents, selectedAgent, selectAgent, agentTools, agentStatuses, subagentTools, layoutReady, offlineAgents, knownProjects, saveAgentMeta, forgetAgent, clickupTickets, clickupConfigured, clickupListIds, clickupNextFetchAt, workers, organogram, janDesignConfig, buildings, activeBuildingId, projectMemberships, pendingWorkers, dismissPendingWorker, identityPrompt, dismissIdentityPrompt, autoMode, watching, pendingDelegations, dispatchError, dismissDispatchError } = useExtensionMessages(getOfficeState)
 
   const [isDebugMode, setIsDebugMode] = useState(false)
   const [foremanOpen, setForemanOpen] = useState(false)
@@ -162,6 +162,7 @@ function App() {
         clickupNextFetchAt={clickupNextFetchAt}
         workers={workers}
         autoMode={autoMode}
+        watching={watching}
         pendingDelegationCount={pendingDelegations.length}
         onOpenDelegations={() => setShowDelegationModal(true)}
         isDebugMode={isDebugMode}

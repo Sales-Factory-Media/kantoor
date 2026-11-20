@@ -6,6 +6,8 @@ interface StatusHeaderProps {
   clickupNextFetchAt: number | null
   workers: WorkerStatusEntry[]
   autoMode: boolean
+  /** Automatic ticket fetching (5-minute poll) on/off. */
+  watching: boolean
   pendingDelegationCount: number
   onOpenDelegations: () => void
   /** Render in-flow inside the header bar instead of absolutely at top-center. */
@@ -67,7 +69,47 @@ function formatCountdown(ms: number): string {
  * countdown and a "Fetch now" button. Lives in the header so the bottom edge
  * is free for the polaroid worker dock.
  */
-export function StatusHeader({ clickupNextFetchAt, workers, autoMode, pendingDelegationCount, onOpenDelegations, inline }: StatusHeaderProps) {
+/** Pixel-styled toggle checkbox used for the header switches (Auto, Watch). */
+function HeaderCheckbox({ checked, label, title, onToggle }: { checked: boolean; label: string; title: string; onToggle: () => void }) {
+  return (
+    <label
+      onClick={onToggle}
+      title={title}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 6,
+        padding: '2px 8px',
+        fontSize: '16px',
+        color: checked ? 'var(--pixel-text)' : 'var(--pixel-text-dim)',
+        background: 'var(--pixel-btn-bg)',
+        border: checked ? '2px solid var(--pixel-accent)' : '2px solid var(--pixel-border)',
+        borderRadius: 0,
+        cursor: 'pointer',
+      }}
+    >
+      <span
+        style={{
+          width: 14,
+          height: 14,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '12px',
+          color: 'var(--pixel-bg)',
+          background: checked ? 'var(--pixel-accent)' : 'transparent',
+          border: '2px solid var(--pixel-border)',
+          borderRadius: 0,
+        }}
+      >
+        {checked ? '✓' : ''}
+      </span>
+      <span>{label}</span>
+    </label>
+  )
+}
+
+export function StatusHeader({ clickupNextFetchAt, workers, autoMode, watching, pendingDelegationCount, onOpenDelegations, inline }: StatusHeaderProps) {
   const [hovered, setHovered] = useState(false)
   const [countdown, setCountdown] = useState<string | null>(null)
   const [fetchStartedFrom, setFetchStartedFrom] = useState<number | null>(null)
@@ -111,6 +153,14 @@ export function StatusHeader({ clickupNextFetchAt, workers, autoMode, pendingDel
     vscode.postMessage({ type: 'setAutoMode', enabled: !autoMode })
   }
 
+  const handleToggleWatching = () => {
+    vscode.postMessage({ type: 'setWatching', enabled: !watching })
+  }
+
+  // The server keeps stamping nextFetchAt on every fetch (manual ones too), so
+  // only show it as a countdown while watching is on.
+  const showCountdown = watching && countdown != null
+
   return (
     <div
       style={{
@@ -135,40 +185,19 @@ export function StatusHeader({ clickupNextFetchAt, workers, autoMode, pendingDel
         <WorkerChip key={`${w.hostname}:${w.name}`} worker={w} />
       ))}
 
-      <label
-        onClick={handleToggleAutoMode}
+      <HeaderCheckbox
+        checked={autoMode}
+        label="Auto"
         title="Auto Mode: when on, To Do tickets assigned to you are handed to Darryl to pick a worker — you confirm before work starts."
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-          padding: '2px 8px',
-          fontSize: '16px',
-          color: autoMode ? 'var(--pixel-text)' : 'var(--pixel-text-dim)',
-          background: 'var(--pixel-btn-bg)',
-          border: autoMode ? '2px solid var(--pixel-accent)' : '2px solid var(--pixel-border)',
-          borderRadius: 0,
-          cursor: 'pointer',
-        }}
-      >
-        <span
-          style={{
-            width: 14,
-            height: 14,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '12px',
-            color: 'var(--pixel-bg)',
-            background: autoMode ? 'var(--pixel-accent)' : 'transparent',
-            border: '2px solid var(--pixel-border)',
-            borderRadius: 0,
-          }}
-        >
-          {autoMode ? '✓' : ''}
-        </span>
-        <span>Auto</span>
-      </label>
+        onToggle={handleToggleAutoMode}
+      />
+
+      <HeaderCheckbox
+        checked={watching}
+        label="Watch"
+        title="Watch: when on, tickets are fetched automatically every 5 minutes (and new work is picked up). When off, nothing is fetched until you click Fetch now."
+        onToggle={handleToggleWatching}
+      />
 
       {pendingDelegationCount > 0 && (
         <button
@@ -189,10 +218,10 @@ export function StatusHeader({ clickupNextFetchAt, workers, autoMode, pendingDel
       )}
 
       <span style={{ pointerEvents: 'none' }}>
-        Watching... {countdown != null ? `(next fetch in ${countdown})` : 'Countdown not running'}
+        {!watching ? 'Not watching' : showCountdown ? `Watching... (next fetch in ${countdown})` : 'Watching...'}
       </span>
 
-      {countdown != null && (
+      {(showCountdown || !watching) && (
         isFetching ? (
           <span
             className="pixel-spinner"

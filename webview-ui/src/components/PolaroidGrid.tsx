@@ -4,6 +4,7 @@ import type { Character } from '../office/types.js'
 import type { KnownProject } from '../hooks/useExtensionMessages.js'
 import { ProjectLogo, makeProjectLogoLookup } from './ProjectLogo.js'
 import { vscode } from '../vscodeApi.js'
+import { submitOnCmdEnter } from '../keyboard.js'
 import { EmployeeAvatar } from './EmployeeAvatar.js'
 import { ProfileCard } from './ProfileCard.js'
 import { EmployeeFile } from './EmployeeFile.js'
@@ -404,6 +405,7 @@ export function PolaroidGrid({ officeState, agents, agentStatuses, knownProjects
                       autoFocus
                       value={jobText}
                       onChange={(e) => setJobText(e.target.value)}
+                      onKeyDown={submitOnCmdEnter(() => launchJob(persistentAgentId))}
                       placeholder="What should they work on? (optional)"
                       rows={2}
                       style={{
@@ -426,6 +428,7 @@ export function PolaroidGrid({ officeState, agents, agentStatuses, knownProjects
                       </button>
                       <button
                         onClick={() => launchJob(persistentAgentId)}
+                        title="Launch (⌘+Enter)"
                         style={{ padding: '5px 12px', fontSize: 15, color: 'var(--pixel-agent-text)', background: 'var(--pixel-agent-bg)', border: '2px solid var(--pixel-agent-border)', borderRadius: 0, cursor: 'pointer' }}
                       >
                         Launch

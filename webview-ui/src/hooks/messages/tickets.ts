@@ -32,6 +32,10 @@ export function handleAutoModeLoaded(msg: Record<string, unknown>, ctx: HandlerC
   ctx.setAutoMode(msg.enabled === true)
 }
 
+export function handleWatchingLoaded(msg: Record<string, unknown>, ctx: HandlerCtx): void {
+  ctx.setWatching(msg.enabled === true)
+}
+
 export function handleDelegationPending(msg: Record<string, unknown>, ctx: HandlerCtx): void {
   ctx.setPendingDelegations((msg.delegations as PendingDelegation[]) || [])
 }

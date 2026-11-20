@@ -25,7 +25,7 @@ import { initWorkerAssignmentStore, loadWorkerAssignments } from '../src/db/work
 import { initSessionHistoryStore } from '../src/db/sessionHistoryStore.js';
 import { connectorForBuilding } from '../src/connectors/registry.js';
 import { normalizeListIds } from '../src/connectors/clickupClient.js';
-import { stopClickupPolling, startClickupPolling, handleClickupRefresh } from './clickupHandlers.js';
+import { stopClickupPolling, startClickupWatching } from './clickupHandlers.js';
 import { buildOrganogram } from './organogram.js';
 import { getOfflineAgents } from './serverHelpers.js';
 import { getLiveSessionIds } from './projectScanner.js';
@@ -139,8 +139,7 @@ export async function handleSwitchBuilding(msg: Record<string, unknown>, ctx: Se
 
 	// Start polling the new connector
 	if (newConnector && newConnector.isConfigured()) {
-		startClickupPolling(ctx);
-		handleClickupRefresh(ctx).catch(err => console.error('[Buildings] Initial refresh failed:', err));
+		startClickupWatching(ctx);
 	}
 }
 
@@ -298,8 +297,7 @@ export async function handleConfigureBuildingConnector(msg: Record<string, unkno
 
 	stopClickupPolling(ctx);
 	if (ctx.connector?.isConfigured()) {
-		startClickupPolling(ctx);
-		handleClickupRefresh(ctx).catch(err => console.error('[Buildings] Refresh after config change failed:', err));
+		startClickupWatching(ctx);
 	}
 
 	broadcastBuildings(ctx);

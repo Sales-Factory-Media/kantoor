@@ -12,6 +12,7 @@ interface TopBarProps {
   clickupNextFetchAt: number | null
   workers: WorkerStatusEntry[]
   autoMode: boolean
+  watching: boolean
   pendingDelegationCount: number
   onOpenDelegations: () => void
   isDebugMode: boolean
@@ -33,6 +34,7 @@ export function TopBar({
   clickupNextFetchAt,
   workers,
   autoMode,
+  watching,
   pendingDelegationCount,
   onOpenDelegations,
   isDebugMode,
@@ -71,6 +73,7 @@ export function TopBar({
         clickupNextFetchAt={clickupNextFetchAt}
         workers={workers}
         autoMode={autoMode}
+        watching={watching}
         pendingDelegationCount={pendingDelegationCount}
         onOpenDelegations={onOpenDelegations}
       />

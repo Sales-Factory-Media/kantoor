@@ -59,7 +59,9 @@ import {
 	getAutoModeEnabled,
 } from './agentHandlers.js';
 import {
-	startClickupPolling,
+	startClickupWatching,
+	getWatchingEnabled,
+	handleSetWatching,
 	handleClickupRefresh,
 	handleClickupConfigure,
 	handleJanDesignBriefing,
@@ -272,6 +274,7 @@ function handleWebviewReady(ws: WebSocket, ctx: ServerContext): void {
 
 	// Auto Mode state + any delegations awaiting confirmation
 	ws.send(JSON.stringify({ type: 'autoModeLoaded', enabled: getAutoModeEnabled() }));
+	ws.send(JSON.stringify({ type: 'watchingLoaded', enabled: getWatchingEnabled() }));
 	ws.send(JSON.stringify({ type: 'delegationPending', delegations: getPendingDelegations(ctx.delegationStore) }));
 
 	// Send Jan's design config
@@ -327,6 +330,10 @@ const messageHandlers: Record<string, (ws: WebSocket, msg: Record<string, unknow
 	setAutoMode: (_ws, msg, ctx) => {
 		if (rejectIfWorker(ctx, 'setAutoMode')) return;
 		handleSetAutoMode(msg, ctx);
+	},
+	setWatching: (_ws, msg, ctx) => {
+		if (rejectIfWorker(ctx, 'setWatching')) return;
+		handleSetWatching(msg, ctx);
 	},
 	confirmDelegation: (_ws, msg, ctx) => {
 		if (rejectIfWorker(ctx, 'confirmDelegation')) return;
@@ -718,8 +725,7 @@ async function main(): Promise<void> {
 
 	// ── ClickUp polling (hub only) ──────────────────────────
 	if (!isWorkerMode && ctx.clickupConfig) {
-		handleClickupRefresh(ctx).catch(() => {});
-		startClickupPolling(ctx);
+		startClickupWatching(ctx);
 	}
 
 	// ── HTTP server ──────────────────────────────────────────

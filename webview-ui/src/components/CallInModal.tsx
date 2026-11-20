@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { OfflineAgent } from '../hooks/useExtensionMessages.js'
 import { vscode } from '../vscodeApi.js'
+import { submitOnCmdEnter } from '../keyboard.js'
 
 interface CallInModalProps {
   agent: OfflineAgent
@@ -10,6 +11,16 @@ interface CallInModalProps {
 export function CallInModal({ agent, onClose }: CallInModalProps) {
   const [task, setTask] = useState('')
   const [useTeam, setUseTeam] = useState(false)
+
+  const submit = () => {
+    vscode.postMessage({
+      type: 'launchAgent',
+      agentId: agent.sessionId,
+      callInTask: task.trim() || undefined,
+      useTeam: useTeam || undefined,
+    })
+    onClose()
+  }
 
   return (
     <div
@@ -62,6 +73,7 @@ export function CallInModal({ agent, onClose }: CallInModalProps) {
             }}
             value={task}
             onChange={(e) => setTask(e.target.value)}
+            onKeyDown={submitOnCmdEnter(submit)}
             placeholder="e.g. Fix the login bug..."
             autoFocus
           />
@@ -101,15 +113,8 @@ export function CallInModal({ agent, onClose }: CallInModalProps) {
             Cancel
           </button>
           <button
-            onClick={() => {
-              vscode.postMessage({
-                type: 'launchAgent',
-                agentId: agent.sessionId,
-                callInTask: task.trim() || undefined,
-                useTeam: useTeam || undefined,
-              })
-              onClose()
-            }}
+            onClick={submit}
+            title="Call In (⌘+Enter)"
             style={{
               padding: '4px 12px',
               fontSize: '18px',

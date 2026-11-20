@@ -87,6 +87,7 @@ export function makeCtx(os: OfficeStateStub = makeOfficeStateStub()) {
     setPendingWorkers: vi.fn(),
     setIdentityPrompt: vi.fn(),
     setAutoMode: vi.fn(),
+    setWatching: vi.fn(),
     setPendingDelegations: vi.fn(),
     setDispatchError: vi.fn(),
   }

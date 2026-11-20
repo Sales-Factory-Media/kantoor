@@ -5,6 +5,7 @@ import {
   handleClickupError,
   handleDispatchError,
   handleAutoModeLoaded,
+  handleWatchingLoaded,
   handleDelegationPending,
 } from './tickets.js'
 import { makeCtx, resolveSet } from './__testHelpers.js'
@@ -68,6 +69,14 @@ describe('ticket handlers', () => {
     expect(ctx.setAutoMode).toHaveBeenCalledWith(true)
     handleAutoModeLoaded({ type: 'autoModeLoaded', enabled: 'yes' }, ctx)
     expect(ctx.setAutoMode).toHaveBeenLastCalledWith(false)
+  })
+
+  it('watchingLoaded maps enabled===true only', () => {
+    const { ctx } = makeCtx()
+    handleWatchingLoaded({ type: 'watchingLoaded', enabled: true }, ctx)
+    expect(ctx.setWatching).toHaveBeenCalledWith(true)
+    handleWatchingLoaded({ type: 'watchingLoaded' }, ctx)
+    expect(ctx.setWatching).toHaveBeenLastCalledWith(false)
   })
 
   it('delegationPending sets the list, defaulting to []', () => {

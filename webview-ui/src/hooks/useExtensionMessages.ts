@@ -255,6 +255,7 @@ export interface ExtensionMessageState {
   identityPrompt: IdentityPrompt | null
   dismissIdentityPrompt: () => void
   autoMode: boolean
+  watching: boolean
   pendingDelegations: PendingDelegation[]
   /** Transient dispatch/launch failure surfaced as a banner (delegation confirm,
    *  "start work"). Null when there's nothing to show. */
@@ -294,6 +295,7 @@ export function useExtensionMessages(
   const [pendingWorkers, setPendingWorkers] = useState<PendingWorker[]>([])
   const [identityPrompt, setIdentityPrompt] = useState<IdentityPrompt | null>(null)
   const [autoMode, setAutoMode] = useState(false)
+  const [watching, setWatching] = useState(false)
   const [pendingDelegations, setPendingDelegations] = useState<PendingDelegation[]>([])
   const [dispatchError, setDispatchError] = useState<string | null>(null)
 
@@ -350,6 +352,7 @@ export function useExtensionMessages(
       setPendingWorkers,
       setIdentityPrompt,
       setAutoMode,
+      setWatching,
       setPendingDelegations,
       setDispatchError,
     }
@@ -379,5 +382,5 @@ export function useExtensionMessages(
   }, [])
   const dismissDispatchError = useCallback(() => setDispatchError(null), [])
 
-  return { agents, selectedAgent, selectAgent: setSelectedAgent, agentTools, agentStatuses, subagentTools, subagentCharacters, layoutReady, loadedAssets, workspaceFolders, agentConversation, offlineAgents, knownProjects, saveAgentMeta, forgetAgent, clickupTickets, clickupConfigured, clickupListIds, clickupNextFetchAt, activeConference, peersBrokerAvailable, workers, organogram, janDesignConfig, buildings, activeBuildingId, projectMemberships, pendingWorkers, dismissPendingWorker, identityPrompt, dismissIdentityPrompt, autoMode, pendingDelegations, dispatchError, dismissDispatchError }
+  return { agents, selectedAgent, selectAgent: setSelectedAgent, agentTools, agentStatuses, subagentTools, subagentCharacters, layoutReady, loadedAssets, workspaceFolders, agentConversation, offlineAgents, knownProjects, saveAgentMeta, forgetAgent, clickupTickets, clickupConfigured, clickupListIds, clickupNextFetchAt, activeConference, peersBrokerAvailable, workers, organogram, janDesignConfig, buildings, activeBuildingId, projectMemberships, pendingWorkers, dismissPendingWorker, identityPrompt, dismissIdentityPrompt, autoMode, watching, pendingDelegations, dispatchError, dismissDispatchError }
 }

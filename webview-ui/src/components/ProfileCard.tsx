@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { submitOnCmdEnter } from '../keyboard.js'
 import type { Character } from '../office/types.js'
 import { EmployeeAvatar } from './EmployeeAvatar.js'
 import { ProjectLogo } from './ProjectLogo.js'
@@ -295,6 +296,7 @@ export function ProfileCard({ character: ch, tasks, onGoTo, onReassign, onStartJ
                 autoFocus
                 value={jobText}
                 onChange={(e) => setJobText(e.target.value)}
+                onKeyDown={submitOnCmdEnter(launchJob)}
                 placeholder="What should they work on? (optional)"
                 rows={2}
                 style={{
@@ -312,7 +314,7 @@ export function ProfileCard({ character: ch, tasks, onGoTo, onReassign, onStartJ
                 <button onClick={() => { setComposing(false); setJobText('') }} style={{ ...buttonStyle, background: 'transparent', color: INK_DIM, border: `2px solid ${SOFT}` }}>
                   Cancel
                 </button>
-                <button onClick={launchJob} style={buttonStyle}>
+                <button onClick={launchJob} style={buttonStyle} title="Launch (⌘+Enter)">
                   Launch
                 </button>
               </div>
