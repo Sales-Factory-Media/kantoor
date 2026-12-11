@@ -54,6 +54,7 @@ import {
 	dispatchDarrylClassify,
 } from './orchestratorDispatch.js';
 import { delegationExcludeSet } from './delegationStore.js';
+import { handleVisualQaReview } from './workerDispatch.js';
 
 // ── Polling ──────────────────────────────────────────────────
 
@@ -313,6 +314,25 @@ export function autoJanPickup(ctx: ServerContext): void {
 		&& buckets.revision.length === 0
 	) return;
 
+	// "ai review" needs no judgment: Jan's only action for it was one fixed
+	// curl to /api/launch-visual-qa. Launch Visual QA straight from code instead
+	// of starting a Jan session for it. The QA launcher claims the ticket,
+	// checks the visual slot and cascades to the fleet; on failure the claim is
+	// released and the next poll retries.
+	if (buckets.aiReview.length > 0) {
+		const qaCap = computeDesignFleetCapacity(ctx, buckets.janTicketIds);
+		const qaBatch = buckets.aiReview.slice(0, Math.max(0, qaCap.available));
+		for (const t of qaBatch) {
+			console.log(`[Standalone] Auto-pickup: launching Visual QA for ai-review ticket ${t.id}`);
+			void handleVisualQaReview(
+				{ ticketId: t.id, ticketName: t.name, ticketUrl: t.url, designerName: 'unknown', workspacePath: '' },
+				ctx,
+			).then(r => {
+				if (!r.success) console.log(`[Standalone] Visual QA launch for ${t.id} failed: ${r.error ?? 'unknown error'} — next poll retries`);
+			});
+		}
+	}
+
 	// Jan singleton check (helper does this too, but refine bypasses the
 	// helper so we duplicate it for refine's path).
 	const jan = ctx.persistentAgents.find(p => p.name === 'Jan');
@@ -334,10 +354,9 @@ export function autoJanPickup(ctx: ServerContext): void {
 	const cap = computeDesignFleetCapacity(ctx, buckets.janTicketIds);
 
 	// Combined batch: fill available slots with whatever's waiting.
-	// ai-review first (reviews are quick), then revisions (continuing work),
-	// then new to-do tickets.
-	const candidates: Array<TicketInfo & { status: 'to do' | 'ai review' | 'revision needed' }> = [
-		...buckets.aiReview.map(t => ({ ticketId: t.id, ticketName: t.name, ticketUrl: t.url, status: 'ai review' as const })),
+	// Revisions first (continuing work), then new to-do tickets. "ai review"
+	// tickets were launched straight to Visual QA above.
+	const candidates: Array<TicketInfo & { status: 'to do' | 'revision needed' }> = [
 		...buckets.revision.map(t => ({ ticketId: t.id, ticketName: t.name, ticketUrl: t.url, status: 'revision needed' as const })),
 		...buckets.todo.map(t => ({ ticketId: t.id, ticketName: t.name, ticketUrl: t.url, status: 'to do' as const })),
 	];
@@ -352,9 +371,8 @@ export function autoJanPickup(ctx: ServerContext): void {
 		workerNoun: 'machines',
 		describeBatch: batch => {
 			const todo = batch.filter(b => b.status === 'to do').length;
-			const review = batch.filter(b => b.status === 'ai review').length;
 			const revision = batch.filter(b => b.status === 'revision needed').length;
-			return `(${todo} to-do, ${review} ai-review, ${revision} revision)`;
+			return `(${todo} to-do, ${revision} revision)`;
 		},
 		dispatch: handleJanBatchDispatch,
 	}, ctx);

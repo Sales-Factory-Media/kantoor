@@ -115,18 +115,18 @@ A **building** represents one company / workspace context with its own ticket co
 
 ## Dev Work AI Review (Darryl's flow)
 
-All dev work dispatched by Darryl goes through GitHub Copilot review before reaching humans. Worker finishes → moves ticket to `ai review` (NOT `qa test`) → Copilot reviews the PR. On the next polling cycle, `autoDarrylPickup` picks up `ai review` tickets assigned to Darryl (prioritized over `to do`) and dispatches Darryl with `ticketStatus = 'ai review'`. `handleDarrylHandleTicket` branches on this and gives Darryl an "AI Review dispatch" initial task: find the original implementer in the ticket comments (look for `Assigned to worker: ...`), reassign them via `POST /api/launch-agent` with `aiReviewMode: true`. The reassigned agent receives a feedback-processing initial task: move to `in progress`, read Copilot's PR comments, decide if anything actionable remains, then either fix-and-push-and-back-to-`ai review` or forward to `qa test`. Three-round soft cap: if a ticket has cycled through ai review 3+ times, Darryl tells the agent to be conservative and forward to qa test unless there's a real bug. Reviewer's character matches Visual QA: nitpicky but not hostage-taking.
+Workers finish on `qa test` (human review). `ai review` is human-only: no agent ever moves a ticket into it. When a human moves a ticket to `ai review` to ask for a Copilot pass, and `AI_REVIEW_PICKUP_ENABLED` (`standalone/constants.ts`) is on, `autoDarrylPickup` picks it up and Darryl re-dispatches it via `POST /api/launch-agent` with `aiReviewMode: true` (the hub picks the worker). That worker reads Copilot's PR comments, fixes what is actionable, and lands back on `qa test`, never on `ai review`. After 3+ rounds Darryl tells the worker to be conservative and forward to `qa test` unless there's a real bug. The flag is currently off.
 
-The `aiReviewMode` flag flows through `launchAgentOnTicket(ctx, options.aiReviewMode)` and the `/api/launch-agent` HTTP endpoint. The default dev system prompt (`buildSystemPrompt` in `agentStore.ts`) tells every worker to move finished work to `ai review` instead of `qa test` and explains the Copilot loop.
+The `aiReviewMode` flag flows through `launchAgentOnTicket(ctx, options.aiReviewMode)` and the `/api/launch-agent` HTTP endpoint. The dev system prompt is `buildSystemPrompt` in `standalone/systemPrompts.ts`; kickoff tasks are in `standalone/initialTasks.ts`.
 
 ## Design Teams (Jan's Office)
 
 Two teams under Jan (Art Director), each with 1 PM, 1 QA reviewer, and 5 worker designers. Defined statically in `TEAMS` (`standalone/agentStore.ts`); seeded on server startup via `seedDesignTeams()` (idempotent). Each `PersistentAgent` carries `teamId` and `reportsToId` for explicit hierarchy.
 
 - **UX Design Team** (`ux-design`): 5 UX Designers + 1 UX Quality Reviewer. Workflow: Jan (`to refine` ticket) → Jan creates 5 briefings → UX Designers work in parallel from a free worker pool → designer moves ticket to `qa test` (human review). Jan does NOT review UX output herself (she never opens Figma — see "Jan's role").
-- **Visual Design Team** (`visual-design`): 5 Visual Designers + 1 Visual Quality Reviewer. Workflow: Jan (`to do` ticket) → free Visual Designer picks up → moves ticket to `ai review` → Jan's next batch sees `ai review` → dispatches Visual QA via `/api/launch-visual-qa`. Pass: ticket → `qa test` (human); Fail: ticket → `revision needed` → Jan's next batch dispatches the revision.
+- **Visual Design Team** (`visual-design`): 5 Visual Designers + 1 Visual Quality Reviewer. Workflow: Jan (`to do` ticket) → free Visual Designer picks up → moves ticket to `qa test` (human review). Visual QA runs only on tickets in `ai review` (set by a human; pickup is behind `AI_REVIEW_PICKUP_ENABLED`, currently off). `autoJanPickup` launches Visual QA for them straight from code (`handleVisualQaReview`) — no Jan session is started. QA pass → `qa test`; QA fail → `to do`. A human-set `revision needed` makes Jan re-dispatch a designer with `revisionMode:true`.
 
-**Jan's role** (pure orchestrator): Jan NEVER opens Figma or reads designer output. Her inputs are ClickUp (`clickup_get_task*`) and fleet state (`GET /api/roster`). She handles four ClickUp statuses — `to refine` → 5 UX briefings, `to do` → Visual Designer dispatch, `ai review` → Visual QA dispatch, `revision needed` → designer re-dispatch with `revisionMode:true`. Every design decision routes through her — there is no direct revision-pickup or QA-safety-net shortcut.
+**Jan's role** (pure orchestrator): Jan NEVER opens Figma or reads designer output. Her inputs are ClickUp (`clickup_get_task*`) and fleet state (`GET /api/roster`). She handles three ClickUp statuses — `to refine` → 5 UX briefings, `to do` → Visual Designer dispatch, `revision needed` → designer re-dispatch with `revisionMode:true`. `ai review` needs no judgment, so the hub launches Visual QA itself. Every other design decision routes through her.
 
 **Visual-slot lock** (`findBusyVisualSlot` in `capacity.ts`): Each machine has one visual task slot — UX Designer, Visual Designer, and Visual QA all share it because they compete for the local Figma instance. Per-device (not global), so hub + N remote workers = N+1 parallel visual tasks. Launch endpoints return `visualSlotBusy:true` when the local slot is taken; the caller cascades to idle remote workers via `dispatchToFleet`.
 
@@ -156,11 +156,11 @@ Two teams under Jan (Art Director), each with 1 PM, 1 QA reviewer, and 5 worker 
 
 **Terminal focus**: `focusItermSession()` finds the TTY for a `claude --session-id <id>` process, then uses osascript to locate and select the matching iTerm2 tab.
 
-**Persistence**: Postgres-backed via Drizzle ORM (`src/db/`). PersistentAgents, seats, projects, building_projects, worker_assignments, and app_settings all live in DB. Layout still uses the shared `~/.pixel-agents/layout.json` via `layoutPersistence.ts` — that's intentional (layout is per-machine workspace state, not building-scoped). Legacy `~/.pixel-agents/*.json` files are read once by `migrateLegacyJsonIntoDb` on first boot and then ignored — safe to delete manually after verification.
+**Persistence**: Postgres-backed via Drizzle ORM (`src/db/`). PersistentAgents, seats, projects, building_projects, worker_assignments, and app_settings all live in DB. Layout is not saved by the server: it sends `layoutLoaded` with `layout: null` (`standalone/server.ts`) and the webview generates the room layout from known projects (`webview-ui/src/hooks/messages/world.ts`). Legacy `~/.pixel-agents/*.json` files are read once by `migrateLegacyJsonIntoDb` on first boot and then ignored — safe to delete manually after verification.
 
 **Multi-client**: Broadcast WebSocket — `broadcastSink` sends to all connected `clients` Set. New clients receive full asset + agent state on `webviewReady`.
 
-**Shared code**: Reuses `src/fileWatcher.ts`, `src/transcriptParser.ts`, `src/timerManager.ts`, `src/assetLoader.ts`, `src/layoutPersistence.ts`, `src/types.ts`, `src/constants.ts`.
+**Shared code**: Reuses `src/fileWatcher.ts`, `src/transcriptParser.ts`, `src/timerManager.ts`, `src/assetLoader.ts`, `src/types.ts`, `src/constants.ts`.
 
 **Not supported in standalone**: `openClaude`, `closeAgent`, `exportLayout`, `importLayout`, `openSessionsFolder` (no native dialogs).
 
@@ -170,11 +170,7 @@ Two teams under Jan (Art Director), each with 1 PM, 1 QA reviewer, and 5 worker 
 
 **Extension ↔ Webview**: `postMessage` protocol (VS Code) or WebSocket (standalone). Key messages: `openClaude`, `agentCreated/Closed`, `focusAgent`, `agentToolStart/Done/Clear`, `agentStatus`, `existingAgents`, `layoutLoaded`, `furnitureAssetsLoaded`, `floorTilesLoaded`, `wallTilesLoaded`, `saveLayout`, `saveAgentSeats`, `exportLayout`, `importLayout`, `settingsLoaded`, `setSoundEnabled`.
 
-**One-agent-per-terminal** (extension): Each "+ Agent" click → new terminal (`claude --session-id <uuid>`) → immediate agent creation → 1s poll for `<uuid>.jsonl` → file watching starts.
-
 **Auto-discovery** (standalone): `ProjectScanner` polls for new JSONL files (1s) and checks live processes (5s). Sessions appear/disappear automatically.
-
-**Terminal adoption** (extension): Project-level 1s scan detects unknown JSONL files. If active terminal has no agent → adopt. If focused agent exists → reassign (`/clear` handling).
 
 ## Agent Status Tracking
 
@@ -184,9 +180,7 @@ JSONL transcripts at `~/.claude/projects/<project-hash>/<session-id>.jsonl`. Pro
 
 **File watching**: Hybrid `fs.watch` + 2s polling backup. Partial line buffering for mid-write reads. Tool done messages delayed 300ms to prevent flicker.
 
-**Extension state per agent**: `id, terminalRef, projectDir, jsonlFile, fileOffset, lineBuffer, activeToolIds, activeToolStatuses, activeSubagentToolNames, isWaiting`.
-
-**Persistence**: VS Code extension path persists agents to `workspaceState` key `'pixel-agents.agents'` (includes palette/hueShift/seatId). Standalone path persists to Postgres via Drizzle (`src/db/`) — see **Buildings** section. **Layout persisted to `~/.pixel-agents/layout.json`** in both paths (user-level, shared across all VS Code windows/workspaces). `layoutPersistence.ts` handles all file I/O: `readLayoutFromFile()`, `writeLayoutToFile()` (atomic via `.tmp` + rename), `migrateAndLoadLayout()` (checks file → migrates old workspace state → falls back to bundled default), `watchLayoutFile()` (hybrid `fs.watch` + 2s polling for cross-window sync). On save, `markOwnWrite()` prevents the watcher from re-reading our own write. External changes push `layoutLoaded` to the webview; skipped if the editor has unsaved changes (last-save-wins). On webview ready: `restoreAgents()` matches persisted entries to live terminals. `nextAgentId`/`nextTerminalIndex` advanced past restored values. **Default layout**: When no saved layout file exists and no workspace state to migrate, a bundled `default-layout.json` is loaded from `assets/` and written to the file. If that also doesn't exist, `createDefaultLayout()` generates a basic office. To update the default: run "Pixel Agents: Export Layout as Default" from the command palette (writes current layout to `webview-ui/public/assets/default-layout.json`), then rebuild. **Export/Import**: Settings modal offers Export Layout (save dialog → JSON file) and Import Layout (open dialog → validates `version: 1` + `tiles` array → writes to layout file + pushes `layoutLoaded` to webview).
+**Persistence**: Agents, seats, projects and settings live in Postgres via Drizzle (`src/db/`) — see **Buildings**. The office layout is generated by the webview, not saved (see **Standalone Mode → Persistence**). Default furniture comes from the bundled `assets/default-layout.json` (`loadDefaultLayout()` in `src/assetLoader.ts`).
 
 ## Office UI
 
@@ -228,7 +222,7 @@ Toggle via "Layout" button. Tools: SELECT (default), Floor paint, Wall paint, Er
 
 ## Asset System
 
-**Loading**: `esbuild.js` copies `webview-ui/public/assets/` → `dist/assets/`. Loader checks bundled path first, falls back to workspace root. PNG → pngjs → SpriteData (2D hex array, alpha≥128 = opaque). `loadDefaultLayout()` reads `assets/default-layout.json` (JSON OfficeLayout) as fallback for new workspaces.
+**Loading**: `esbuild-standalone.js` copies `webview-ui/public/assets/` → `dist/assets/`. Loader checks bundled path first, falls back to workspace root. PNG → pngjs → SpriteData (2D hex array, alpha≥128 = opaque). `loadDefaultLayout()` reads `assets/default-layout.json` (JSON OfficeLayout) as fallback for new workspaces.
 
 **Catalog**: `furniture-catalog.json` with id, name, label, category, footprint, isDesk, canPlaceOnWalls, groupId?, orientation?, state?, canPlaceOnSurfaces?, backgroundTiles?. String-based type system (no enum constraint). Categories: desks, chairs, storage, electronics, decor, wall, misc. Wall-placeable items (`canPlaceOnWalls: true`) use the `wall` category and appear in a dedicated "Wall" tab in the editor. Asset naming convention: `{BASE}[_{ORIENTATION}][_{STATE}]` (e.g., `MONITOR_FRONT_OFF`, `CRT_MONITOR_BACK`). `orientation` is stored on `FurnitureCatalogEntry` and used for chair z-sorting and seat facing direction.
 
@@ -298,16 +292,8 @@ All magic numbers and strings are centralized — never add inline constants to 
 
 ## Key Patterns
 
-- `crypto.randomUUID()` works in VS Code extension host
 - Terminal `cwd` option sets working directory at creation
 - `/add-dir <path>` grants session access to additional directory
-
-## Windows-MCP (Desktop Automation)
-
-- `uvx --python 3.13 windows-mcp` — Tools: Snapshot, Click, Type, Scroll, Move, Shortcut, App, Shell, Wait, Scrape
-- Webview buttons show `(0,0)` in a11y tree — must use `Snapshot(use_vision=true)` for coordinates
-- Snap both VS Code windows side-by-side on SAME screen before clicking in Extension Dev Host
-- Reload extension via button on main VS Code window after building
 
 ## Memory Architecture
 
@@ -321,7 +307,5 @@ Hard rule: NO local markdown memory files, NO `/tmp` scratchpad. MemPalace is it
 
 ## Key Decisions
 
-- `WebviewViewProvider` (not `WebviewPanel`) — lives in panel area alongside terminal
-- Inline esbuild problem matcher (no extra extension needed)
 - Webview is separate Vite project with own `node_modules`/`tsconfig`
 - **Agent runtime stays on iTerm spawning** — `claude --session-id <uuid>` in iTerm2 tabs via AppleScript (`itermFocus.launchAgentSession`). A 2026-05-11 experiment with `@anthropic-ai/claude-agent-sdk` (Phase 1 shipped, then ripped out same day) confirmed: per-agent iTerm tabs are load-bearing UX, not infrastructure. Users need to click into a tab, see live output, type follow-up prompts, and use slash commands. Any future "modernize the runtime" proposal must surface the loss of interactive in-tab input in the FIRST phase, not as a Phase-4 afterthought.

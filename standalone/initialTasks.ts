@@ -14,7 +14,6 @@
  */
 
 import {
-	DARRYL_ESCALATION_USERNAME,
 	SERVER_PORT,
 	AI_REVIEW_AUTO_ESCALATE,
 } from './constants.js';
@@ -90,15 +89,16 @@ ${ticketLines}
 ## For each ticket above:
 
 ### If status is **"to do"**
-1. \`clickup_get_task\` + \`clickup_get_task_comments\` once.
+1. Read the ticket and its comments once, through the hub (see "ClickUp: use the hub" in your system prompt).
 2. Is the ticket complete enough to dispatch?
-   - **No** → comment with specific questions, unassign yourself, assign "${DARRYL_ESCALATION_USERNAME}", leave the ticket in "to do", move on to the next ticket.
+   - **No** → comment with specific questions, unassign yourself, assign the human who asked for the work (whoever wrote the latest instruction in the comments, otherwise the ticket creator), move the ticket to "on hold / to discuss" (keep "to do" if the list has no such status), move on to the next ticket.
+   - Unfinished ClickUp dependencies are NOT a reason to say "No" on their own. Only hold the ticket when the work truly cannot start without them (see rule 4a in your system prompt). Otherwise dispatch and name them in the Brief, and tell the worker to use the shared types (e.g. typed events) so later changes show up as build errors (rule 4c).
    - **Yes** → figure out which project the ticket belongs to (e.g. \`~/Projects/<project>\`) and dispatch with a Brief. The hub picks a free worker for that workspace — you do NOT pick one yourself:
      \`curl -X POST http://localhost:${SERVER_PORT}/api/launch-agent -d '{"workspacePath":"~/Projects/<project>","ticketId":"<id>","ticketName":"<name>","ticketUrl":"<url>","additionalPrompt":"<Brief>","useTeam":<bool>}'\`
 3. Only \`success:true\` counts. On \`success:true\` move the ticket to "in progress" — the response includes \`worker:"<name>"\` if you want to reference who picked it up. On \`success:false\` (e.g. \`No free dev worker available for workspace ...\`) leave the ticket alone and move on — the next pickup cycle retries when capacity frees up.
 
 ### If status is **"ai review"**
-1. \`clickup_get_task\` + \`clickup_get_task_comments\` once. Find the original implementer via the "Assigned to worker: <name>" comment. Count prior AI Review rounds.
+1. Read the ticket and its comments once, through the hub. Find the original implementer via the "Assigned to worker: <name>" comment. Count prior AI Review rounds.
 2. Dispatch with \`aiReviewMode:true\` and a short Brief summarising Copilot's feedback. The hub picks any free worker in the project's workspace — typically the original implementer if they're free, otherwise another teammate in that workspace:
    \`curl -X POST http://localhost:${SERVER_PORT}/api/launch-agent -d '{"workspacePath":"~/Projects/<project>","ticketId":"<id>","ticketName":"<name>","ticketUrl":"<url>","aiReviewMode":true,"additionalPrompt":"<Brief>"}'\`
 3. Only \`success:true\` counts. The response includes \`worker:"<name>"\` — comment "Reassigned to <name> for AI Review" so the audit trail is clear. Do NOT change the ticket status — the reassigned agent will. On \`success:false\`, skip the ticket — the next pickup cycle retries.
@@ -145,7 +145,7 @@ Ticket ${ticket.id}: "${ticket.name}" (${ticket.url})
 ${workerLines}
 
 ## Steps
-1. \`clickup_get_task\` + \`clickup_get_task_comments\` once to understand the work.
+1. Read the ticket and its comments once, through the hub, to understand the work.
 2. Decide which ONE worker above is the best fit — match the ticket to the worker's project/workspace and role. "Currently BUSY" is fine to pick (workers can run more than one session); prefer a free worker only when two are equally suited.
 3. Write a tight **Brief** (2–6 bullets: goal, scope, key files/endpoints, constraints, done-when) so the worker won't have to re-read everything. Use your standard briefing template.
 4. POST your recommendation — this is your ONLY output action:
@@ -173,7 +173,7 @@ export function buildJanRefineInitialTask(
    \`curl -X POST http://localhost:${SERVER_PORT}/api/launch-designer -d '{"workspacePath":"<project>","ticketId":"<sub-id>","ticketName":"UX Direction N: ...","ticketUrl":"<sub-url>","additionalPrompt":"<Brief>"}'\`
    The Brief (template in your system prompt) tells the designer what to build without needing to re-read everything.
 5. Only \`success:true\` counts as dispatched. On \`success:false\`, leave sub-ticket status alone, wait ~60s, retry.
-6. Poll ticket statuses instead of blocking. When all 5 are in "qa test", review them and comment with art-direction feedback.`;
+6. Once all 5 are dispatched (or skipped), you are done. Humans review the designs on "qa test".`;
 }
 
 export function buildJanSingleTodoInitialTask(
@@ -190,7 +190,7 @@ export function buildJanSingleTodoInitialTask(
 2. Dispatch ONE Visual Designer with the Brief:
    \`curl -X POST http://localhost:${SERVER_PORT}/api/launch-visual-designer -d '{"workspacePath":"<project>","ticketId":"${ticketId}","ticketName":"${ticketName}","ticketUrl":"${ticketUrl}","additionalPrompt":"<Brief>"}'\`
    Brief template is in your system prompt — fill what you have, flag what's missing.
-3. Only \`success:true\` counts. On \`success:false\`, leave ticket alone, wait ~60s, retry.
+3. Only \`success:true\` counts. On \`success:false\`, leave the ticket alone — the next pickup cycle retries.
 4. ${AI_REVIEW_AUTO_ESCALATE
 		? 'That\'s it for you — Visual QA AI Review runs automatically when the designer finishes. PASS → "qa test", FAIL → revision auto-pickup.'
 		: 'That\'s it for you — the designer will move the ticket to "qa test" when finished, and a human reviews from there.'}`;
@@ -237,14 +237,14 @@ ${revisionLine}${briefBlock}## Steps
 2. Run the Component discipline protocol from your system prompt: family scan (A) + shopping list (B) from the approved UX Figma node in the Brief. Keep the summary short — do NOT dump the whole library into context.
 3. Create the page \`${ticketId} — Visual Design — {short descriptor}\` — the descriptor is 2–4 words you pick to describe what's on the page (e.g. \`Dashboard Overview\`, \`Onboarding Flow\`), so humans can tell pages apart. If the shopping list includes candidates, also create \`__Candidates — ${ticketId}\` in the same file.
 4. Build the screens using just-in-time lookup (C). New components go on the candidates page, NOT the canonical DS.
-5. Final audit (F). Screenshot + post Figma page URL as a ClickUp comment (include a "Candidates for promotion" list if any, and note any checklist items you flag N/A).
+5. Final check (E). Screenshot + post Figma page URL as a ClickUp comment (include a "Candidates for promotion" list if any, and note any checklist items you flag N/A).
 6. Move ticket to "qa test". A human reviews from there.
 
 **HARD RULE:** Never move the ticket to "ai review" — that status is human-only. Only humans flip tickets into "ai review"; you always land on "qa test".`;
 }
 
 export function buildJanBatchInitialTask(
-	batch: Array<{ id: string; name: string; url: string; status: 'to do' | 'ai review' | 'revision needed' }>,
+	batch: Array<{ id: string; name: string; url: string; status: 'to do' | 'revision needed' }>,
 ): string {
 	const ticketLines = batch.map((t, i) =>
 		`${i + 1}. **[${t.status.toUpperCase()}]** ${t.id}: "${t.name}" (${t.url})`,
@@ -263,12 +263,6 @@ ${ticketLines}
 2. Dispatch ONE Visual Designer:
    \`curl -X POST http://localhost:${SERVER_PORT}/api/launch-visual-designer -d '{"workspacePath":"~/Projects/<project>","ticketId":"<id>","ticketName":"<name>","ticketUrl":"<url>","additionalPrompt":"<Brief>"}'\`
 3. Only \`success:true\` counts. On \`success:false\`, skip this one and move on — it'll be retried on the next pickup cycle.
-
-### If status is **"ai review"** — DELEGATE ONLY. Your sole action is the curl call.
-1. Fire the dispatch:
-   \`curl -X POST http://localhost:${SERVER_PORT}/api/launch-visual-qa -d '{"ticketId":"<id>","ticketName":"<name>","ticketUrl":"<url>"}'\`
-2. FORBIDDEN in this mode: \`clickup_get_task\`, \`clickup_get_task_comments\`, any \`figma_*\` tool, any \`clickup_update_task\` (status), any comment. Visual QA handles reading the ticket, inspecting the design, counting FRAME vs INSTANCE, writing the verdict, and moving the ticket (\`in progress\` → \`qa test\` or \`to do\`). You MUST NOT do any of these steps.
-3. Only \`success:true\` counts. On \`success:false\`, skip and move on to the next ticket in the batch.
 
 ### If status is **"revision needed"**
 1. \`clickup_get_task\` + \`clickup_get_task_comments\` once. Identify:

@@ -57,6 +57,7 @@ import { findBusyDevSlot, findBusyVisualSlot, findDevWorkerForWorkspace, findFre
 import { expandHome } from './agentStore.js';
 import {
 	EXIT_REMINDER,
+	TEAM_MODE_NOTE,
 	launchPersistentAgentSession,
 	type LaunchOptions,
 } from './launchHelpers.js';
@@ -324,7 +325,7 @@ function tryLaunchDevWorkerLocal(msg: Record<string, unknown>, ctx: ServerContex
 		initialTask += `\n\n## Project\n${projectDescription}`;
 	}
 	if (useTeam) {
-		initialTask += '\n\nUse team mode: spawn sub-agents for parallel work.';
+		initialTask += `\n\n${TEAM_MODE_NOTE}`;
 	}
 	initialTask += EXIT_REMINDER;
 

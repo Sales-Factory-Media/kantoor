@@ -1,4 +1,5 @@
 import { execSync, execFileSync } from 'child_process';
+import { saveLaunchRecord, loadLaunchRecord } from './launchRecords.js';
 
 /**
  * Attempt to focus the iTerm2 tab running the Claude session with the given session ID.
@@ -49,19 +50,37 @@ function findTtyForSession(sessionId: string): string | null {
 }
 
 /**
- * Launch a new iTerm2 tab and run `claude --session-id <sessionId>` in the given directory.
+ * Launch a new iTerm2 tab and resume `claude --resume <sessionId>` in the given directory.
+ *
+ * When the session was started by the hub, its launch record (see
+ * launchRecords.ts) is replayed: the same MCP config, extra flags and appended
+ * system prompt. Without it a restarted agent loses its MCP servers and auto
+ * permission mode, and its role prompt after the next compaction.
  */
 export function launchItermSession(sessionId: string, cwd?: string): boolean {
 	try {
+		const record = loadLaunchRecord(sessionId);
 		const script = `
 on run argv
 	set sid to item 1 of argv
 	set cwd to item 2 of argv
+	set mcpConfig to item 3 of argv
+	set extraFlags to item 4 of argv
+	set sysPrompt to item 5 of argv
 	set cmd to ""
 	if cwd is not "" then
 		set cmd to "cd " & quoted form of cwd & " && "
 	end if
-	set cmd to cmd & "claude --resume " & sid
+	set cmd to cmd & "claude --resume " & quoted form of sid
+	if mcpConfig is not "" then
+		set cmd to cmd & " --mcp-config " & quoted form of mcpConfig
+	end if
+	if extraFlags is not "" then
+		set cmd to cmd & " " & extraFlags
+	end if
+	if sysPrompt is not "" then
+		set cmd to cmd & " --append-system-prompt " & quoted form of sysPrompt
+	end if
 	tell application "iTerm2"
 		activate
 		if (count of windows) = 0 then
@@ -81,7 +100,14 @@ on run argv
 		end if
 	end tell
 end run`;
-		execFileSync('osascript', ['-e', script, '--', sessionId, cwd || ''], {
+		execFileSync('osascript', [
+			'-e', script, '--',
+			sessionId,
+			cwd || record?.cwd || '',
+			record?.mcpConfigPath || '',
+			(record?.extraFlags || []).join(' '),
+			record?.systemPrompt || '',
+		], {
 			encoding: 'utf-8',
 			timeout: 5000,
 		});
@@ -153,6 +179,12 @@ end run`;
 		], {
 			encoding: 'utf-8',
 			timeout: 5000,
+		});
+		saveLaunchRecord(sessionId, {
+			cwd,
+			systemPrompt,
+			mcpConfigPath: options?.mcpConfigPath,
+			extraFlags: options?.extraFlags,
 		});
 		return true;
 	} catch (err) {

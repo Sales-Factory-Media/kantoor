@@ -13,7 +13,8 @@ export const PEERS_BROKER_URL = 'http://localhost:7899';
 export const CONFERENCE_AGENT_DELAY_MS = 3000;
 export const DARRYL_ROLE_SHORT = 'Foreman';
 export const DARRYL_CLICKUP_USERNAME = 'Darryl Philbin';
-export const DARRYL_ESCALATION_USERNAME = 'Anne De Jong';
+/** Numeric ClickUp user id of Darryl Philbin (workspace 90152414906). */
+export const DARRYL_CLICKUP_USER_ID = 106687080;
 export const DARRYL_WORKSPACE = '~/Projects/kantoor-workspace';
 
 // ── Auto Mode (human-gated Darryl delegation) ─────────────
@@ -107,3 +108,13 @@ export const DEFAULT_WORKER_ROLES: readonly string[] = [WORKER_ROLE_DEV, WORKER_
 // ── MemPalace ─────────────────────────────────────────────
 export const MEMPALACE_SERVER_PORT = 3334;
 export const MEMPALACE_SERVER_URL = `http://localhost:${MEMPALACE_SERVER_PORT}`;
+
+// ── Agent launch: effort per role ─────────────────────────
+// Optional `claude --effort <level>` per agent role (keyed by roleShort).
+// Empty = every agent runs at Claude Code's default effort. Fill an entry only
+// after measuring that role on real tickets (cost per finished ticket, and
+// whether results hold up); effort levels don't map 1:1 between models, so
+// re-check entries when the default model changes. Applied at launch and on
+// restart (the flags are stored in the session's launch record).
+export type AgentEffortLevel = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+export const AGENT_EFFORT_BY_ROLE: Readonly<Record<string, AgentEffortLevel>> = {};

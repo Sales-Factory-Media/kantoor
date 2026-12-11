@@ -239,7 +239,7 @@ export function dispatchDarrylClassify(
 }
 
 export function handleJanBatchDispatch(
-	batch: Array<TicketInfo & { status: 'to do' | 'ai review' | 'revision needed' }>,
+	batch: Array<TicketInfo & { status: 'to do' | 'revision needed' }>,
 	ctx: ServerContext,
 ): void {
 	dispatchOrchestratorBatch(

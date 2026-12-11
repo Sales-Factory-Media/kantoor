@@ -216,9 +216,9 @@ describe('buildDarrylSystemPrompt', () => {
 		expect(prompt).not.toContain('MEMORY.md');
 	});
 
-	it('includes prominent rules section', () => {
+	it('includes a rules section', () => {
 		const prompt = buildDarrylSystemPrompt(darryl, makeRoster(), 3333);
-		expect(prompt).toContain('## RULES');
+		expect(prompt).toContain('## Rules');
 		expect(prompt).toContain('additionalPrompt');
 	});
 });

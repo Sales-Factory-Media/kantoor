@@ -17,6 +17,7 @@ import {
 import type { PersistentAgent, DesignConfig } from './agentStore.js';
 import { DEFAULT_DESIGN_CONFIG } from './agentStore.js';
 import { buildSystemPrompt } from './systemPrompts.js';
+import { TEAM_MODE_NOTE, effortFlagsForRole } from './launchHelpers.js';
 import { getOfflineAgents, buildIdentityPrompt, buildNewWorkerPopup } from './serverHelpers.js';
 import type { ServerContext } from './serverContext.js';
 import { loadSeats, saveSeats } from '../src/db/seatStore.js';
@@ -43,7 +44,7 @@ export function launchPersistentAgent(pa: PersistentAgent, persistentAgents: Per
 	const cwd = expandHome(pa.workspacePath || '~');
 	const mcpConfigPath = ensureMempalaceMcpConfig(mempalaceHost);
 	console.log(`[Standalone] Launching agent "${pa.name}" with session ${newSessionId} in ${cwd}${callInTask ? ` with task: ${callInTask}` : ''}`);
-	const launched = launchAgentSession(newSessionId, cwd, prompt, callInTask || undefined, { mcpConfigPath });
+	const launched = launchAgentSession(newSessionId, cwd, prompt, callInTask || undefined, { mcpConfigPath, extraFlags: effortFlagsForRole(pa.roleShort) });
 
 	// We know the opening prompt right now — stash it so the session's card shows
 	// the real task immediately instead of "Tab N" while the JSONL is still being
@@ -363,7 +364,7 @@ export function handleLaunchAgent(msg: Record<string, unknown>, ctx: ServerConte
 	// this tab and will decide when to close it; automated dispatchers handle
 	// the auto-close path themselves (see workerDispatch / orchestratorDispatch).
 	const task = useTeam && callInTask
-		? `${callInTask}\n\nCreate an agent team to work on this. Break the work into parallel tasks and spawn teammates to handle them.`
+		? `${callInTask}\n\n${TEAM_MODE_NOTE}`
 		: callInTask;
 	if (!launchPersistentAgent(pa, persistentAgents, task, undefined, agentManager)) {
 		console.log(`[Standalone] Failed to launch agent session for ${pa.name}`);
