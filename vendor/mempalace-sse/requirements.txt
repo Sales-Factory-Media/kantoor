@@ -1,4 +1,7 @@
-mempalace
-mcp[server]
-uvicorn
-starlette
+# Pinned to the versions running in the working container (2026-11-25).
+# Unpinned builds pull mcp 2.x, which renamed FastMCP and crashes server.py on startup.
+mempalace==3.3.5
+chromadb==1.5.9
+mcp[server]==1.27.1
+uvicorn==0.48.0
+starlette==1.1.0

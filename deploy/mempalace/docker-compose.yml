@@ -1,0 +1,41 @@
+# MemPalace on its own server (Hetzner), reachable only through a Cloudflare Tunnel
+# at https://mempalace.salesfactory.dev. No ports are published on the host.
+#
+# Layout on the server (~/mempalace):
+#   docker-compose.yml   this file
+#   .env                 secrets (see .env.example) — never commit
+#   app/                 copy of vendor/mempalace-sse (migrate.sh syncs it)
+#   backup.sh            nightly backup to R2 (run from cron)
+
+services:
+  mempalace:
+    build: ./app
+    restart: unless-stopped
+    environment:
+      - MEMPALACE_PATH=/data/palace
+      - MEMPALACE_PORT=3334
+      - MEMPALACE_TOKENS=${MEMPALACE_TOKENS:?set MEMPALACE_TOKENS in .env}
+    volumes:
+      - palace-data:/data
+      # Knowledge graph + write-ahead log live here, outside MEMPALACE_PATH.
+      # Without this volume they are lost every time the container is recreated.
+      - palace-home:/root/.mempalace
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3334/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  cloudflared:
+    image: cloudflare/cloudflared:2024.12.2
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      - mempalace
+
+volumes:
+  palace-data:
+  palace-home:

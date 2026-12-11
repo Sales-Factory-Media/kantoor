@@ -181,7 +181,33 @@ def mempalace_diary_read(agent_name: str, last_n: int = 10) -> str:
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
+def build_app():
+    """One web app serving both transports:
+    - /mcp          Streamable HTTP (current MCP standard; use this for remote clients)
+    - /sse + /messages/   legacy SSE (kept so existing local agent configs keep working)
+    - /healthz      plain "ok", no token needed
+    Everything except /healthz requires a bearer token when MEMPALACE_TOKENS is set.
+    """
+    from starlette.responses import PlainTextResponse
+    from starlette.routing import Route
+
+    from auth import BearerAuthMiddleware, parse_tokens
+
+    app = mcp.streamable_http_app()  # owns the lifespan that runs the session manager
+    app.router.routes.extend(mcp.sse_app().routes)
+    app.router.routes.append(Route("/healthz", lambda _req: PlainTextResponse("ok")))
+
+    tokens = parse_tokens(os.environ.get("MEMPALACE_TOKENS"))
+    if tokens:
+        logger.info("Bearer-token check ON (%d token(s) configured)", len(tokens))
+    else:
+        logger.warning("Bearer-token check OFF — MEMPALACE_TOKENS is not set. Do not expose this port.")
+    return BearerAuthMiddleware(app, tokens)
+
+
 if __name__ == "__main__":
+    import uvicorn
+
     logger.info("Starting MemPalace MCP server on port %d", PORT)
     logger.info("Palace path: %s", PALACE_PATH)
-    mcp.run(transport="sse")
+    uvicorn.run(build_app(), host="0.0.0.0", port=PORT, proxy_headers=True, forwarded_allow_ips="*")
