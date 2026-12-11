@@ -160,3 +160,89 @@ export async function addTaskComment(config: ClickUpConfig, taskId: string, comm
 		req.end();
 	});
 }
+
+// ── Agent proxy ──────────────────────────────────────────────
+// Agents call the hub (`POST /api/clickup`) instead of the ClickUp MCP for the
+// ticket operations they do all day. The MCP has a shared daily cap per
+// account (300 calls); the REST API with the building token does not.
+// Only the calls below are allowed — nothing that deletes or touches
+// workspace settings.
+
+export type ClickupProxyMethod = 'GET' | 'POST' | 'PUT';
+
+const CLICKUP_ID = '[A-Za-z0-9_-]+';
+const CLICKUP_PROXY_ALLOWLIST: Array<{ method: ClickupProxyMethod; pattern: RegExp }> = [
+	{ method: 'GET', pattern: new RegExp(`^task/${CLICKUP_ID}$`) },
+	{ method: 'PUT', pattern: new RegExp(`^task/${CLICKUP_ID}$`) },
+	{ method: 'GET', pattern: new RegExp(`^task/${CLICKUP_ID}/comment$`) },
+	{ method: 'POST', pattern: new RegExp(`^task/${CLICKUP_ID}/comment$`) },
+	{ method: 'POST', pattern: new RegExp(`^task/${CLICKUP_ID}/dependency$`) },
+	{ method: 'GET', pattern: new RegExp(`^list/${CLICKUP_ID}$`) },
+	{ method: 'GET', pattern: new RegExp(`^list/${CLICKUP_ID}/task$`) },
+];
+
+/** True if an agent may make this ClickUp call through the hub. `path` is
+ *  relative to /api/v2 with no leading slash and no query string. */
+export function isAllowedClickupProxyCall(method: string, path: string): method is ClickupProxyMethod {
+	return CLICKUP_PROXY_ALLOWLIST.some(rule => rule.method === method && rule.pattern.test(path));
+}
+
+/** Allowed query keys (all plain values). Keeps agents from passing anything
+ *  odd through to ClickUp. */
+const CLICKUP_PROXY_QUERY_KEY = /^[a-z_[\]]+$/;
+
+export function buildClickupProxyUrl(path: string, query?: Record<string, unknown>): string {
+	const url = new URL(`https://api.clickup.com/api/v2/${path}`);
+	if (query) {
+		for (const [key, value] of Object.entries(query)) {
+			if (!CLICKUP_PROXY_QUERY_KEY.test(key)) continue;
+			if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') continue;
+			url.searchParams.append(key, String(value));
+		}
+	}
+	return url.toString();
+}
+
+export interface ClickupProxyResult {
+	status: number;
+	data: unknown;
+}
+
+export function clickupProxyRequest(
+	config: Pick<ClickUpConfig, 'apiToken'>,
+	method: ClickupProxyMethod,
+	path: string,
+	query?: Record<string, unknown>,
+	body?: unknown,
+): Promise<ClickupProxyResult> {
+	const urlObj = new URL(buildClickupProxyUrl(path, query));
+	const payload = body === undefined || method === 'GET' ? undefined : JSON.stringify(body);
+	return new Promise((resolve, reject) => {
+		const headers: Record<string, string | number> = { Authorization: config.apiToken };
+		if (payload !== undefined) {
+			headers['Content-Type'] = 'application/json';
+			headers['Content-Length'] = Buffer.byteLength(payload);
+		}
+		const req = https.request({
+			hostname: urlObj.hostname,
+			path: urlObj.pathname + urlObj.search,
+			method,
+			headers,
+		}, (res) => {
+			let data = '';
+			res.on('data', (chunk: Buffer) => { data += chunk.toString(); });
+			res.on('error', (err) => reject(new Error(`ClickUp response error: ${err.message}`)));
+			res.on('end', () => {
+				let parsed: unknown = data;
+				try { parsed = data ? JSON.parse(data) : null; } catch { /* keep raw text */ }
+				resolve({ status: res.statusCode ?? 0, data: parsed });
+			});
+		});
+		req.setTimeout(FETCH_TIMEOUT_MS, () => {
+			req.destroy(new Error(`ClickUp request timed out after ${FETCH_TIMEOUT_MS}ms`));
+		});
+		req.on('error', reject);
+		if (payload !== undefined) req.write(payload);
+		req.end();
+	});
+}

@@ -6,6 +6,7 @@ import type { RosterEntry } from './systemPrompts.js';
 import { launchAgentOnTicket, handleLaunchDesigner, handleLaunchVisualDesigner, handleVisualQaReview } from './workerDispatch.js';
 import { handleDarrylRecommendation } from './delegationHandlers.js';
 import { WEBVIEW_DIR } from './serverContext.js';
+import { clickupProxyRequest, isAllowedClickupProxyCall } from '../src/connectors/clickupClient.js';
 import type { ServerContext } from './serverContext.js';
 
 // ── MIME types ───────────────────────────────────────────────
@@ -23,6 +24,48 @@ const MIME_TYPES: Record<string, string> = {
 };
 
 // ── API handlers ─────────────────────────────────────────────
+
+const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+/**
+ * POST /api/clickup { method, path, query?, body? } — agents' ticket calls go
+ * through here (building REST token, no daily cap) instead of the ClickUp MCP
+ * (300 calls/day shared by every agent). Loopback only; allow-listed calls only.
+ */
+async function handleApiClickupProxy(
+	json: Record<string, unknown>,
+	req: http.IncomingMessage,
+	res: http.ServerResponse,
+	ctx: ServerContext,
+): Promise<void> {
+	if (!LOOPBACK_ADDRESSES.has(req.socket.remoteAddress ?? '')) {
+		res.writeHead(403);
+		res.end(JSON.stringify({ success: false, error: 'Only callable from this machine.' }));
+		return;
+	}
+	if (!ctx.clickupConfig) {
+		res.writeHead(409);
+		res.end(JSON.stringify({ success: false, error: 'The active building has no ClickUp connection.' }));
+		return;
+	}
+	const method = typeof json.method === 'string' ? json.method.toUpperCase() : 'GET';
+	const apiPath = typeof json.path === 'string' ? json.path.replace(/^\/+/, '') : '';
+	if (!isAllowedClickupProxyCall(method, apiPath)) {
+		res.writeHead(400);
+		res.end(JSON.stringify({ success: false, error: `Not allowed: ${method} ${apiPath}. Allowed: GET/PUT task/{id}, GET/POST task/{id}/comment, POST task/{id}/dependency, GET list/{id}, GET list/{id}/task.` }));
+		return;
+	}
+	const query = json.query && typeof json.query === 'object' ? json.query as Record<string, unknown> : undefined;
+	try {
+		const result = await clickupProxyRequest(ctx.clickupConfig, method, apiPath, query, json.body);
+		const ok = result.status >= 200 && result.status < 300;
+		res.writeHead(ok ? 200 : 502);
+		res.end(JSON.stringify({ success: ok, status: result.status, data: result.data }));
+	} catch (err) {
+		res.writeHead(502);
+		res.end(JSON.stringify({ success: false, error: (err as Error).message }));
+	}
+}
 
 function handleApiRoster(res: http.ServerResponse, ctx: ServerContext): void {
 	const knownProjects = loadKnownProjects();
@@ -244,6 +287,34 @@ export function createHttpServer(ctx: ServerContext): http.Server {
 						res.writeHead(400);
 						res.end(JSON.stringify({ error: 'Invalid JSON' }));
 					}
+				});
+				return;
+			}
+
+			if (req.method === 'POST' && urlPath === '/api/clickup') {
+				let body = '';
+				let exceeded = false;
+				req.on('data', (chunk: Buffer) => {
+					if (exceeded) return;
+					body += chunk.toString();
+					if (Buffer.byteLength(body) > 64 * 1024) {
+						exceeded = true;
+						res.writeHead(413);
+						res.end(JSON.stringify({ error: 'Request body too large' }));
+						req.destroy();
+					}
+				});
+				req.on('end', async () => {
+					if (exceeded) return;
+					let json: Record<string, unknown>;
+					try {
+						json = JSON.parse(body || '{}') as Record<string, unknown>;
+					} catch {
+						res.writeHead(400);
+						res.end(JSON.stringify({ error: 'Invalid JSON' }));
+						return;
+					}
+					await handleApiClickupProxy(json, req, res, ctx);
 				});
 				return;
 			}
